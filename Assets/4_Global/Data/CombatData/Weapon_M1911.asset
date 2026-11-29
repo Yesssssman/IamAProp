@@ -47,12 +47,12 @@ MonoBehaviour:
   handGrenadeAimClip: {fileID: 0}
   handShotFrames: 17
   weaponShotFrames: 9
-  handReloadTotalFrames: 107
-  weaponReloadStartFrame: 98
-  weaponReloadTotalFrames: 9
+  handReloadTotalFrames: 120
+  weaponReloadStartFrame: 0
+  weaponReloadTotalFrames: 119
   handDrawTotalFrames: 47
-  weaponDrawStartFrame: 19
-  weaponDrawTotalFrames: 9
+  weaponDrawStartFrame: 0
+  weaponDrawTotalFrames: 47
   damage: 20
   fireRate: 4
   isAutomatic: 0
@@ -74,7 +74,7 @@ MonoBehaviour:
   usesAmmo: 1
   maxAmmo: 7
   maxReserveAmmo: 2800
-  reloadTime: 1.8
+  reloadTime: 2
   isShellReload: 0
   shellReloadStartDuration: 0
   shellInsertInterval: 0.55
