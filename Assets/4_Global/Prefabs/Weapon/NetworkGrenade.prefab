@@ -221,7 +221,7 @@ MonoBehaviour:
     m_Bits: 265
   explosionVfxPrefab: {fileID: 0}
   vfxAutoDestroyTime: 3
-  explosionSfx: {fileID: 0}
+  explosionSfx: {fileID: 8300000, guid: 4bcdbfb1f863c407fbf18f6d7009cbb4, type: 3}
   throwSfx: {fileID: 0}
   bounceSfx: {fileID: 0}
   explosionSfxVolume: 1

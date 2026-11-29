@@ -73,6 +73,9 @@ public class FlashbangEffectController : MonoBehaviour
     /// <summary><see cref="AudioLowPassFilter"/>를 우회해 이명만 선명하게 재생하는 2D <see cref="AudioSource"/>.</summary>
     private AudioSource _tinnitusAudioSource;
 
+    /// <summary><see cref="AudioLowPassFilter"/>를 우회해 정면 피격 폭발음을 선명하게 재생하는 2D <see cref="AudioSource"/>.</summary>
+    private AudioSource _popAudioSource;
+
     /// <summary>메인 카메라(<see cref="AudioListener"/>)에 부착된 주변 청각 차단용 <see cref="AudioLowPassFilter"/>.</summary>
     private AudioLowPassFilter _cameraLowPassFilter;
 
@@ -144,6 +147,14 @@ public class FlashbangEffectController : MonoBehaviour
         _tinnitusAudioSource.bypassListenerEffects = true;
         _tinnitusAudioSource.bypassEffects = true;
         _tinnitusAudioSource.bypassReverbZones = true;
+
+        _popAudioSource = gameObject.AddComponent<AudioSource>();
+        _popAudioSource.playOnAwake = false;
+        _popAudioSource.loop = false;
+        _popAudioSource.spatialBlend = 0f;
+        _popAudioSource.bypassListenerEffects = true;
+        _popAudioSource.bypassEffects = true;
+        _popAudioSource.bypassReverbZones = true;
     }
 
     private void OnEnable()
@@ -196,7 +207,9 @@ public class FlashbangEffectController : MonoBehaviour
         float minDuration,
         float maxDuration,
         AudioClip tinnitusClip,
-        float tinnitusVolumeScale = 1f)
+        float tinnitusVolumeScale = 1f,
+        AudioClip popClip = null,
+        float popVolume = 1f)
     {
         if (_boundPlayer == null || !_boundPlayer.IsSpawned || !_boundPlayer.IsOwner)
         {
@@ -248,6 +261,11 @@ public class FlashbangEffectController : MonoBehaviour
             _flashCoroutine = null;
         }
 
+        if (_popAudioSource != null && popClip != null && popVolume > 0f)
+        {
+            _popAudioSource.PlayOneShot(popClip, Mathf.Clamp01(popVolume));
+        }
+
         AudioClip resolvedClip = tinnitusClip != null ? tinnitusClip : defaultTinnitusSfx;
         float peakVolume = Mathf.Clamp01(tinnitusMaxVolume * tinnitusVolumeScale * Mathf.Lerp(0.6f, 1f, intensity));
         _flashCoroutine = StartCoroutine(FlashSequenceRoutine(intensity, totalDuration, resolvedClip, peakVolume));
@@ -281,6 +299,11 @@ public class FlashbangEffectController : MonoBehaviour
         {
             _tinnitusAudioSource.Stop();
             _tinnitusAudioSource.volume = 0f;
+        }
+
+        if (_popAudioSource != null && _popAudioSource.isPlaying)
+        {
+            _popAudioSource.Stop();
         }
 
         if (_cameraLowPassFilter != null && _hasSavedLowPassState)

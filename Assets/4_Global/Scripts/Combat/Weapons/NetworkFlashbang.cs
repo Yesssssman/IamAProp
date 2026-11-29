@@ -169,7 +169,9 @@ public class NetworkFlashbang : NetworkGrenade
                     minFlashDuration,
                     maxFlashDuration,
                     tinnitusSfx,
-                    tinnitusVolume);
+                    tinnitusVolume,
+                    normalPopSfx,
+                    normalPopVolume);
             }
         }
 
