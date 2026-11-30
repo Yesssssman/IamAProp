@@ -32371,8 +32371,8 @@ MonoBehaviour:
   activeAdsPriority: 5
   adsRecoilMultiplier: 0.3
   adsShakeMultiplier: 0.3
-  adsWeaponKickZ: 0.018
-  adsWeaponMaxKickZ: 0.04
+  adsWeaponKickZ: 0.1
+  adsWeaponMaxKickZ: 0.2
   adsWeaponKickSnappiness: 35
   adsWeaponKickReturnSpeed: 14
 --- !u!114 &942972980
@@ -32426,8 +32426,8 @@ MonoBehaviour:
         CancelDeltaTime: 0
       InputValue: 0
       Driver:
-        AccelTime: 0.2
-        DecelTime: 0.2
+        AccelTime: 0
+        DecelTime: 0
     - Name: Look Y (Tilt)
       Owner: {fileID: 942972982}
       Enabled: 1
@@ -32437,8 +32437,8 @@ MonoBehaviour:
         CancelDeltaTime: 0
       InputValue: 0
       Driver:
-        AccelTime: 0.2
-        DecelTime: 0.2
+        AccelTime: 0
+        DecelTime: 0
   PlayerIndex: -1
   AutoEnableInputs: 1
 --- !u!114 &942972982

@@ -40,6 +40,7 @@ MonoBehaviour:
   handIdleClip: {fileID: 1878172033929608615, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handAttackClip: {fileID: -967976613161289078, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handSecondaryAttackClip: {fileID: 0}
+  handHeavyAttackClip: {fileID: 0}
   handReloadClip: {fileID: -8069262028255036122, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handReloadStartClip: {fileID: 0}
   handReloadLoopClip: {fileID: 0}
@@ -58,6 +59,9 @@ MonoBehaviour:
   isAutomatic: 0
   range: 200
   meleeCastRadius: 0
+  heavyAttackDamage: 0
+  heavyAttackCooldown: 0
+  heavyAttackRange: 0
   shotSphereRadiusOverride: 0.03
   damageFalloff:
     enableDamageFalloff: 0
@@ -85,11 +89,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: a7ee3098a9ccb48e692b0b5b4ec74efe, type: 3}
   shotVolume: 1
   reloadVolume: 1
-  recoilPitch: 4.5
+  recoilPitch: 8
   recoilYawMin: -0.8
   recoilYawMax: 0.8
   recoilSnappiness: 22
-  recoilReturnSpeed: 7
+  recoilReturnSpeed: 2
   maxRecoilYaw: 3
   shakeIntensity: 1.4
   shakeDuration: 0.08
