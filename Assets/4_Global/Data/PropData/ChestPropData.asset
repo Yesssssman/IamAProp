@@ -53,3 +53,51 @@ MonoBehaviour:
     runClip: {fileID: 1646884068010633961, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
     jumpClip: {fileID: -1513343706981453816, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
     fallClip: {fileID: -2018133050434979395, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+  handClipOverrides:
+  - original: {fileID: -7088975448824349287, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    replacement: {fileID: -8154177846072565564, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+  - original: {fileID: -2614476901633215024, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    replacement: {fileID: 4533541030164173582, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+  - original: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    replacement: {fileID: 3169725228091169743, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+  weaponHandOffsets:
+  - weapon: {fileID: 11400000, guid: 72839a025a9b5463f965a652766284f1, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.377}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 7aed69aaf27bb48fba53cbf746201ffc, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.348}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 52c21af8a1c304783bfcf694026f9b8c, type: 2}
+    offset:
+      position: {x: 0, y: -0.006, z: 0.341}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 89affac9695184435b2f144965f5cd67, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.358}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 2bbf99f0a49274bea976634227f4a512, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.346}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 2c6f82447c0ba4ab9a1f6fa30806d334, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.345}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 36f39f39ad90742f8a6dea3f160e2931, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.373}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 0e5ab66a214064daf80a7ef147f5cf41, type: 2}
+    offset:
+      position: {x: 0, y: 0.122, z: 0.367}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: bb057cead97f545c4947a0701281e266, type: 2}
+    offset:
+      position: {x: 0, y: -0.01, z: 0.427}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 5fc183eb5d1ba4884a38219aaf85cc95, type: 2}
+    offset:
+      position: {x: 0, y: -0.009, z: 0.4}
+      rotation: {x: 0, y: 0, z: 0}

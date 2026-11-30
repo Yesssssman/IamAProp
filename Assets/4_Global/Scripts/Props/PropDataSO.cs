@@ -1,5 +1,39 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+
+/// <summary>손의 기본 포즈에 더하는 오프셋 (손의 부모 로컬 공간).</summary>
+[Serializable]
+public struct HandOffset
+{
+    /// <summary>손 위치 오프셋 (로컬 단위).</summary>
+    public Vector3 position;
+
+    /// <summary>손 회전 오프셋 (오일러 각, 도 단위).</summary>
+    public Vector3 rotation;
+}
+
+/// <summary>한 무기를 들고 있을 때 적용하는 손 오프셋.</summary>
+[Serializable]
+public struct WeaponHandOffset
+{
+    /// <summary>오프셋을 적용할 무기.</summary>
+    public WeaponDataSO weapon;
+
+    /// <summary>손 오프셋.</summary>
+    public HandOffset offset;
+}
+
+/// <summary>무기의 손 클립 대신 재생하는 프롭 전용 손 클립.</summary>
+[Serializable]
+public struct HandClipOverride
+{
+    /// <summary>무기에 등록된 손 클립.</summary>
+    public AnimationClip original;
+
+    /// <summary><see cref="original"/> 대신 재생하는 손 클립.</summary>
+    public AnimationClip replacement;
+}
 
 /// <summary>개별 프롭의 이동, 물리, 래그돌 및 전용 애니메이션 클립 데이터를 정의한다.</summary>
 [CreateAssetMenu(fileName = "PropData", menuName = "IamAProp/Prop Data")]
@@ -70,6 +104,16 @@ public class PropDataSO : ScriptableObject
     /// <summary>이 프롭 전용 비무장 손 애니메이션 클립 묶음.</summary>
     [SerializeField] private PropUnarmedHandClips unarmedHandClips;
 
+    /// <summary>이 프롭에서 무기의 손 클립 대신 재생하는 손 클립 목록.</summary>
+    [SerializeField] private HandClipOverride[] handClipOverrides;
+
+    /// <summary>손 오프셋이 필요한 무기 목록. 목록에 없는 무기는 손을 기본 포즈에 둔다.</summary>
+    [Header("무기별 손 오프셋")]
+    [SerializeField] private WeaponHandOffset[] weaponHandOffsets;
+
+    /// <summary><see cref="weaponHandOffsets"/>를 무기로 찾는 해시맵.</summary>
+    private readonly Dictionary<WeaponDataSO, HandOffset> _handOffsets = new();
+
     // ***************************************************************
     // Properties
     // ***************************************************************
@@ -138,8 +182,44 @@ public class PropDataSO : ScriptableObject
         propTemplate != null ? propTemplate.SlotBaseHandClips : Array.Empty<WeaponSlotBaseHandClips>();
 
     // ***************************************************************
+    // ScriptableObject
+    // ***************************************************************
+
+    private void OnEnable()
+    {
+        BuildHandOffsets();
+    }
+
+    private void OnValidate()
+    {
+        BuildHandOffsets();
+    }
+
+    // ***************************************************************
     // Public Control API
     // ***************************************************************
+
+    /// <summary><paramref name="weapon"/>을 들 때의 손 오프셋을 반환한다. 등록되지 않은 무기는 0.</summary>
+    public HandOffset GetHandOffset(WeaponDataSO weapon)
+    {
+        return weapon != null && _handOffsets.TryGetValue(weapon, out HandOffset offset) ? offset : default;
+    }
+
+    /// <summary><paramref name="clip"/> 대신 재생할 프롭 전용 손 클립을 반환한다. 없으면 <paramref name="clip"/>.</summary>
+    public AnimationClip GetHandClip(AnimationClip clip)
+    {
+        if (handClipOverrides == null) return clip;
+
+        foreach (HandClipOverride handClipOverride in handClipOverrides)
+        {
+            if (handClipOverride.original == clip && handClipOverride.replacement != null)
+            {
+                return handClipOverride.replacement;
+            }
+        }
+
+        return clip;
+    }
 
     /// <summary><paramref name="slot"/>에 해당하는 평면 이동속도를 반환한다.</summary>
     public float GetMoveSpeed(EWeaponSlotType slot)
@@ -163,5 +243,25 @@ public class PropDataSO : ScriptableObject
         return propTemplate != null
             ? propTemplate.CreateHandController(unarmedHandClips)
             : null;
+    }
+
+    // ***************************************************************
+    // Helpers
+    // ***************************************************************
+
+    /// <summary><see cref="weaponHandOffsets"/>로 <see cref="_handOffsets"/>를 다시 채운다.</summary>
+    private void BuildHandOffsets()
+    {
+        _handOffsets.Clear();
+
+        if (weaponHandOffsets == null) return;
+
+        foreach (WeaponHandOffset weaponHandOffset in weaponHandOffsets)
+        {
+            if (weaponHandOffset.weapon != null)
+            {
+                _handOffsets[weaponHandOffset.weapon] = weaponHandOffset.offset;
+            }
+        }
     }
 }

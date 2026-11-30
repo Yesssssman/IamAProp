@@ -1021,6 +1021,11 @@ public class PlayerAnim : PropAnimBase
                         targetClip = weaponData.HandGrenadeAimClip;
                     }
 
+                    if (targetClip != null)
+                    {
+                        targetClip = propData.GetHandClip(targetClip);
+                    }
+
                     if (targetClip != null && _handOverrideBuffer[i].Value != targetClip)
                     {
                         _handOverrideBuffer[i] = new KeyValuePair<AnimationClip, AnimationClip>(baseClip, targetClip);
@@ -1038,6 +1043,11 @@ public class PlayerAnim : PropAnimBase
         if (handScript != null)
         {
             ClearEquippedWeaponObjects();
+
+            if (weaponData != null && propData != null)
+            {
+                handScript.SetOffset(propData.GetHandOffset(weaponData));
+            }
 
             if (weaponData != null && weaponData.EquippedPrefab != null)
             {
@@ -1189,7 +1199,7 @@ public class PlayerAnim : PropAnimBase
     // Helpers
     // ***************************************************************
 
-    /// <summary>양손에 장착된 무기 및 탄창 오브젝트와 무기 애니메이터 참조를 정리한다.</summary>
+    /// <summary>양손에 장착된 무기 및 탄창 오브젝트, 무기 애니메이터 참조, 손 오프셋을 정리한다.</summary>
     private void ClearEquippedWeaponObjects()
     {
         if (_weaponAnimator != null && _weaponAnimator.runtimeAnimatorController != null)
@@ -1208,6 +1218,7 @@ public class PlayerAnim : PropAnimBase
         if (handScript == null) return;
 
         handScript.ResetGrip();
+        handScript.SetOffset(default);
 
         GameObject prevLeft = handScript.GetLeftHandItem();
         if (prevLeft != null)

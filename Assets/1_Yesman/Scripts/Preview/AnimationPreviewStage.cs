@@ -30,6 +30,9 @@ public class AnimationPreviewStage : MonoBehaviour
         /// <summary><see cref="PlayerScript"/>와 <see cref="HandScript"/>를 가진 프롭 프리팹.</summary>
         public GameObject prefab;
 
+        /// <summary>무기별 손 오프셋을 가진 프롭 데이터.</summary>
+        public PropDataSO propData;
+
         /// <summary>격자 한 칸의 크기 (x: -x 방향 열 간격, y: -z 방향 행 간격, 월드 단위).</summary>
         public Vector2 cellSize;
 
@@ -41,6 +44,9 @@ public class AnimationPreviewStage : MonoBehaviour
 
         /// <summary>이 프롭에서 무기의 손 클립 대신 재생하는 손 클립들.</summary>
         public HandClipOverride[] handClipOverrides;
+
+        /// <summary>이 프롭과 조합하지 않는 손 클립들.</summary>
+        public AnimationClip[] excludedHandClips;
     }
 
     [Serializable]
@@ -75,6 +81,9 @@ public class AnimationPreviewStage : MonoBehaviour
     private class Weapon
     {
         public GameObject prefab;
+
+        /// <summary>손 오프셋을 찾을 때 쓰는 무기 데이터. 없으면 null.</summary>
+        public WeaponDataSO weaponData;
 
         /// <summary>조준 애니메이션을 쓰는 무기인지 여부.</summary>
         public bool aims;
@@ -127,6 +136,11 @@ public class AnimationPreviewStage : MonoBehaviour
 
                     foreach (HandClip handClip in weapon.handClips)
                     {
+                        if (Array.IndexOf(prop.excludedHandClips, handClip.clip) >= 0)
+                        {
+                            continue;
+                        }
+
                         HandClipOverride clipOverride = Array.Find(prop.handClipOverrides,
                             handClipOverride => handClipOverride.original == handClip.clip);
                         AnimationPreview preview = SpawnPreview(prop, propClip.clip,
@@ -140,6 +154,7 @@ public class AnimationPreviewStage : MonoBehaviour
                         weaponObject.transform.SetLocalPositionAndRotation(weapon.gripPosition,
                             Quaternion.Euler(weapon.gripRotation));
                         weaponObject.transform.localScale = weapon.gripScale;
+                        hand.SetOffset(prop.propData.GetHandOffset(weapon.weaponData));
 
                         if (handClip.weaponClip)
                         {
