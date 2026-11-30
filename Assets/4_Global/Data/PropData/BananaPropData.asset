@@ -53,3 +53,29 @@ MonoBehaviour:
     runClip: {fileID: 7400000, guid: 804c2a61a792340ceabe0ddbdb2695c3, type: 2}
     jumpClip: {fileID: -4048572099551542838, guid: ff93dce0ad71f394288a74544a614b3a, type: 3}
     fallClip: {fileID: 5796711387396202308, guid: ff93dce0ad71f394288a74544a614b3a, type: 3}
+  handClipOverrides: []
+  weaponHandOffsets:
+  - weapon: {fileID: 11400000, guid: 72839a025a9b5463f965a652766284f1, type: 2}
+    offset:
+      position: {x: 0.027, y: -0.029, z: -0.197}
+      rotation: {x: 0.001, y: 1.018, z: -0.092}
+  - weapon: {fileID: 11400000, guid: 7aed69aaf27bb48fba53cbf746201ffc, type: 2}
+    offset:
+      position: {x: 0.052, y: 0.008, z: -0.211}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 2c6f82447c0ba4ab9a1f6fa30806d334, type: 2}
+    offset:
+      position: {x: 0.028, y: -0.02, z: -0.222}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 36f39f39ad90742f8a6dea3f160e2931, type: 2}
+    offset:
+      position: {x: 0.079, y: -0.027, z: -0.25}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: bb057cead97f545c4947a0701281e266, type: 2}
+    offset:
+      position: {x: 0.052, y: -0.036, z: -0.02}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 5fc183eb5d1ba4884a38219aaf85cc95, type: 2}
+    offset:
+      position: {x: 0.051, y: 0.024, z: -0.153}
+      rotation: {x: 0, y: 0, z: 0}

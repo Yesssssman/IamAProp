@@ -1550,6 +1550,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimationPreviewStage
   props:
   - prefab: {fileID: 2370954493861089683, guid: b727114fa09c54947a4c0a0a040b80fa, type: 3}
+    propData: {fileID: 11400000, guid: fc6ed4f1e2edd4629a12ddf513e3ed47, type: 2}
     cellSize: {x: 1.5, y: 2}
     labelOffset: {x: 0, y: 0.01, z: 0.5}
     clips:
@@ -1572,7 +1573,9 @@ MonoBehaviour:
       stance: 3
       pairedHandClip: {fileID: 0}
     handClipOverrides: []
+    excludedHandClips: []
   - prefab: {fileID: 1893240902259630370, guid: fc98abce84eced54592c6e9a5dccc59a, type: 3}
+    propData: {fileID: 11400000, guid: a676f595333c644d0bfea245360ecd03, type: 2}
     cellSize: {x: 2.5, y: 3.5}
     labelOffset: {x: 0, y: 0.01, z: 1.5}
     clips:
@@ -1596,13 +1599,17 @@ MonoBehaviour:
       pairedHandClip: {fileID: 0}
     handClipOverrides:
     - original: {fileID: -7088975448824349287, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      replacement: {fileID: -94165115001518504, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+      replacement: {fileID: -8154177846072565564, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
     - original: {fileID: -2614476901633215024, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      replacement: {fileID: -2285540936860637908, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+      replacement: {fileID: 4533541030164173582, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
     - original: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      replacement: {fileID: -4944318009823587170, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+      replacement: {fileID: 3169725228091169743, guid: 0e3cacf20f6c4b549b8a1eafdd3b330e, type: 3}
+    excludedHandClips:
+    - {fileID: 2757853053140014326, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    - {fileID: 2452309830685414207, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   weapons:
   - prefab: {fileID: 2112723291613362656, guid: 4fc18dcd97b9c2f4c88a7e5bda71352d, type: 3}
+    weaponData: {fileID: 11400000, guid: 72839a025a9b5463f965a652766284f1, type: 2}
     aims: 1
     gripPosition: {x: -0.026, y: -0.008, z: -0.006}
     gripRotation: {x: 274.24396, y: 222.39346, z: 180.59734}
@@ -1631,6 +1638,7 @@ MonoBehaviour:
     reloadClip: {fileID: -8794803593805319676, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     casingParticle: {fileID: 0}
   - prefab: {fileID: 1956176070907107965, guid: 2f51505ac6e4a6b4985732f9b17fd09c, type: 3}
+    weaponData: {fileID: 11400000, guid: 7aed69aaf27bb48fba53cbf746201ffc, type: 2}
     aims: 1
     gripPosition: {x: -0.0255, y: -0.002, z: -0.0091}
     gripRotation: {x: 274.73553, y: 179.99992, z: 222.94275}
@@ -1658,7 +1666,134 @@ MonoBehaviour:
       ejectsCasing: 0
     reloadClip: {fileID: -2983283518593891209, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     casingParticle: {fileID: 0}
+  - prefab: {fileID: 7374450627556872475, guid: 885283be072986a4eaaf19b2f45383ca, type: 3}
+    weaponData: {fileID: 11400000, guid: 2c6f82447c0ba4ab9a1f6fa30806d334, type: 2}
+    aims: 1
+    gripPosition: {x: -0.0255, y: -0.002, z: -0.0091}
+    gripRotation: {x: 274.73553, y: 179.99992, z: 222.94275}
+    gripScale: {x: 1, y: 1, z: 1}
+    handClips:
+    - clip: {fileID: 1532395009410839318, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 0}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -36284105316328112, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 0}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -7118744104800597240, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: -1322207168829682192, guid: aa65289485fbc3a428dd3140844c9564, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -9061815358637923055, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 7150026231225327558, guid: aa65289485fbc3a428dd3140844c9564, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    reloadClip: {fileID: -7118744104800597240, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    casingParticle: {fileID: 0}
+  - prefab: {fileID: 6554971676287169259, guid: b770731bc24c66446a8f8d95aca546f2, type: 3}
+    weaponData: {fileID: 11400000, guid: 36f39f39ad90742f8a6dea3f160e2931, type: 2}
+    aims: 1
+    gripPosition: {x: -0.0281, y: 0.0422, z: -0.0111}
+    gripRotation: {x: -85.183, y: 50.157, z: -6.102}
+    gripScale: {x: 1, y: 1, z: 1}
+    handClips:
+    - clip: {fileID: 1878172033929608615, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 0}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -967976613161289078, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 416157425094289017, guid: ca9a397077dcd1b45a74ef595de7a6b8, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 1
+    - clip: {fileID: -8069262028255036122, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 5123238293785900694, guid: ca9a397077dcd1b45a74ef595de7a6b8, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -5359800108445291145, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: -7127538984157999273, guid: ca9a397077dcd1b45a74ef595de7a6b8, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    reloadClip: {fileID: -8069262028255036122, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    casingParticle: {fileID: 5359480946451632024, guid: 0469f2f7f5ae96c44821250d59ef2d39, type: 3}
+  - prefab: {fileID: 8882813368017475891, guid: 48aed651144334f6dac119f5ed97f3a4, type: 3}
+    weaponData: {fileID: 11400000, guid: bb057cead97f545c4947a0701281e266, type: 2}
+    aims: 1
+    gripPosition: {x: -0.0255, y: -0.002, z: -0.0091}
+    gripRotation: {x: 274.70578, y: 44.60513, z: 359.58783}
+    gripScale: {x: 1, y: 1, z: 1}
+    handClips:
+    - clip: {fileID: -2391258842967787156, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 0}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -3826413965920424412, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: -4613728202243617841, guid: abbcc18aa190390439e9181df194df31, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: 2919895423638927676, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 968019329391337277, guid: abbcc18aa190390439e9181df194df31, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: 1221511220346521388, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: -3282624944112526687, guid: abbcc18aa190390439e9181df194df31, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    reloadClip: {fileID: 2919895423638927676, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    casingParticle: {fileID: 0}
+  - prefab: {fileID: 6627065953784350130, guid: b1636bf50a29342cb834428189182cb9, type: 3}
+    weaponData: {fileID: 11400000, guid: 5fc183eb5d1ba4884a38219aaf85cc95, type: 2}
+    aims: 1
+    gripPosition: {x: -0.0255, y: -0.002, z: -0.0091}
+    gripRotation: {x: 274.73553, y: 179.99992, z: 222.94275}
+    gripScale: {x: 1, y: 1, z: 1}
+    handClips:
+    - clip: {fileID: 6586349134965764944, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 0}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: 7045356884754685952, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 424753857129040854, guid: c56f1aa53c3dfec4c9a30e42fe3080b7, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -6130592870536152902, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 5626870327543411670, guid: c56f1aa53c3dfec4c9a30e42fe3080b7, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -7710381101483094694, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: -8143271064700913734, guid: c56f1aa53c3dfec4c9a30e42fe3080b7, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: 1319941296771204866, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: -6081103107627258259, guid: c56f1aa53c3dfec4c9a30e42fe3080b7, type: 3}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    - clip: {fileID: -9154298136647773739, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+      weaponClip: {fileID: 0}
+      weaponClipFrame: 0
+      pinRemoved: 0
+      ejectsCasing: 0
+    reloadClip: {fileID: 0}
+    casingParticle: {fileID: 0}
   - prefab: {fileID: 4682008220005263600, guid: f0e2c531ff33d4940b09f5e67dc70b7d, type: 3}
+    weaponData: {fileID: 11400000, guid: 52c21af8a1c304783bfcf694026f9b8c, type: 2}
     aims: 1
     gripPosition: {x: -0.0126, y: 0.0594, z: -0.0227}
     gripRotation: {x: 88.07187, y: 247.8977, z: 71.43641}
@@ -1687,6 +1822,7 @@ MonoBehaviour:
     reloadClip: {fileID: -7851223266158103639, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     casingParticle: {fileID: 0}
   - prefab: {fileID: 3746232072542069994, guid: 2511891bf61ad3c40b544be990bd0b8e, type: 3}
+    weaponData: {fileID: 11400000, guid: 89affac9695184435b2f144965f5cd67, type: 2}
     aims: 1
     gripPosition: {x: -0.0093, y: 0.0548, z: -0.0068}
     gripRotation: {x: 85.47165, y: 276.41434, z: 97.73677}
@@ -1715,6 +1851,7 @@ MonoBehaviour:
     reloadClip: {fileID: -7851223266158103639, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     casingParticle: {fileID: 0}
   - prefab: {fileID: 1597629136133286129, guid: 55709cdecae5e38418ea35bf8aae646d, type: 3}
+    weaponData: {fileID: 11400000, guid: 2bbf99f0a49274bea976634227f4a512, type: 2}
     aims: 1
     gripPosition: {x: -0.0065, y: 0.0551, z: -0.0253}
     gripRotation: {x: 86.23662, y: 278.42828, z: 103.102}
@@ -1743,6 +1880,7 @@ MonoBehaviour:
     reloadClip: {fileID: -9103928637593714847, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     casingParticle: {fileID: 0}
   - prefab: {fileID: 5489145493786919654, guid: c331d4509e2a94446b4dedf64fcae8dd, type: 3}
+    weaponData: {fileID: 11400000, guid: 0e5ab66a214064daf80a7ef147f5cf41, type: 2}
     aims: 0
     gripPosition: {x: -0.0139, y: 0.018, z: 0.0018}
     gripRotation: {x: 41.692326, y: 39.301437, z: 304.95862}
@@ -1775,35 +1913,8 @@ MonoBehaviour:
       ejectsCasing: 0
     reloadClip: {fileID: 0}
     casingParticle: {fileID: 0}
-  - prefab: {fileID: 7374450627556872475, guid: 885283be072986a4eaaf19b2f45383ca, type: 3}
-    aims: 1
-    gripPosition: {x: -0.0255, y: -0.002, z: -0.0091}
-    gripRotation: {x: 274.73553, y: 179.99992, z: 222.94275}
-    gripScale: {x: 1, y: 1, z: 1}
-    handClips:
-    - clip: {fileID: 1532395009410839318, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: 0}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    - clip: {fileID: -36284105316328112, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: 0}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    - clip: {fileID: -7118744104800597240, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: -1322207168829682192, guid: aa65289485fbc3a428dd3140844c9564, type: 3}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    - clip: {fileID: -9061815358637923055, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: 7150026231225327558, guid: aa65289485fbc3a428dd3140844c9564, type: 3}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    reloadClip: {fileID: -7118744104800597240, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-    casingParticle: {fileID: 0}
   - prefab: {fileID: 2057050081386710540, guid: f6f7d2ac0cb7b164694105e6b00f3653, type: 3}
+    weaponData: {fileID: 11400000, guid: 84f41c644e6e64c63af06849be2c0081, type: 2}
     aims: 1
     gripPosition: {x: -0.0183, y: 0.0307, z: 0.0021}
     gripRotation: {x: 75.15358, y: 30.624502, z: 175.73856}
@@ -1837,6 +1948,7 @@ MonoBehaviour:
     reloadClip: {fileID: 0}
     casingParticle: {fileID: 0}
   - prefab: {fileID: 8387448721718316124, guid: 3a95a3b793010304abd724cf6ec70a42, type: 3}
+    weaponData: {fileID: 11400000, guid: e186b37642d8b4a70bd48303a133b637, type: 2}
     aims: 1
     gripPosition: {x: -0.0187, y: 0.0197, z: 0.0287}
     gripRotation: {x: 271.2345, y: 180.00072, z: 199.03468}
@@ -1870,6 +1982,7 @@ MonoBehaviour:
     reloadClip: {fileID: 0}
     casingParticle: {fileID: 0}
   - prefab: {fileID: 4527971918610693430, guid: 66748757d3fb2b04880b599cdad3250d, type: 3}
+    weaponData: {fileID: 0}
     aims: 1
     gripPosition: {x: -0.0186, y: 0.0188, z: 0.0172}
     gripRotation: {x: 55.14868, y: 308.395, z: 95.07146}
@@ -1902,34 +2015,6 @@ MonoBehaviour:
       ejectsCasing: 0
     reloadClip: {fileID: 0}
     casingParticle: {fileID: 0}
-  - prefab: {fileID: 6554971676287169259, guid: b770731bc24c66446a8f8d95aca546f2, type: 3}
-    aims: 1
-    gripPosition: {x: -0.0281, y: 0.0422, z: -0.0111}
-    gripRotation: {x: -85.183, y: 50.157, z: -6.102}
-    gripScale: {x: 1, y: 1, z: 1}
-    handClips:
-    - clip: {fileID: 1878172033929608615, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: 0}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    - clip: {fileID: -967976613161289078, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: 416157425094289017, guid: ca9a397077dcd1b45a74ef595de7a6b8, type: 3}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 1
-    - clip: {fileID: -8069262028255036122, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: 5123238293785900694, guid: ca9a397077dcd1b45a74ef595de7a6b8, type: 3}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    - clip: {fileID: -5359800108445291145, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-      weaponClip: {fileID: -7127538984157999273, guid: ca9a397077dcd1b45a74ef595de7a6b8, type: 3}
-      weaponClipFrame: 0
-      pinRemoved: 0
-      ejectsCasing: 0
-    reloadClip: {fileID: -8069262028255036122, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-    casingParticle: {fileID: 5359480946451632024, guid: 0469f2f7f5ae96c44821250d59ef2d39, type: 3}
   labelPrefab: {fileID: 8240266786848620567, guid: 387bb210bc8396c46a97b5bd8dab8f31, type: 3}
 --- !u!4 &788450946
 Transform:

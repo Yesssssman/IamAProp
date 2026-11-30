@@ -110,6 +110,9 @@ public class CinemachineWeaponFeedback : CinemachineExtension
     /// <summary>현재 프레임에 카메라에 적용 중인 반동 오프셋 (x: 좌우 Yaw 도, y: 상하 Pitch 도).</summary>
     private Vector2 _currentRecoilOffset;
 
+    /// <summary>현재 연사 세션 동안 기준 축에 편입된 순수 좌우 반동 누적량 (도 단위).</summary>
+    private float _committedRecoilYaw;
+
     /// <summary>최근 발사 무기의 반동 반응 속도.</summary>
     private float _activeSnappiness = 20f;
 
@@ -216,32 +219,95 @@ public class CinemachineWeaponFeedback : CinemachineExtension
                 _panTilt = GetComponent<CinemachinePanTilt>();
             }
 
-            if (_orbitalFollow != null)
+            if (_orbitalFollow != null || _panTilt != null)
             {
-                float baseVertical = _isAxisInjected ? _savedVerticalAxisValue : _orbitalFollow.VerticalAxis.Value;
-                float maxAllowedRecoilY = Mathf.Max(0f, baseVertical - _orbitalFollow.VerticalAxis.Range.x);
+                bool hasPendingOffset = _currentRecoilOffset.sqrMagnitude > 0f;
+                float committedYaw = hasPendingOffset ? _currentRecoilOffset.x : 0f;
+                float committedPitch = hasPendingOffset ? _currentRecoilOffset.y : 0f;
 
-                if (_targetRecoilOffset.y < maxAllowedRecoilY)
-                {
-                    _targetRecoilOffset.y = Mathf.Min(_targetRecoilOffset.y + scaledRecoilPitch, maxAllowedRecoilY);
-                }
-            }
-            else if (_panTilt != null)
-            {
-                float baseVertical = _isAxisInjected ? _savedVerticalAxisValue : _panTilt.TiltAxis.Value;
-                float maxAllowedRecoilY = Mathf.Max(0f, baseVertical - _panTilt.TiltAxis.Range.x);
+                float baseVertical;
+                float minVerticalRange;
 
-                if (_targetRecoilOffset.y < maxAllowedRecoilY)
+                if (_orbitalFollow != null)
                 {
-                    _targetRecoilOffset.y = Mathf.Min(_targetRecoilOffset.y + scaledRecoilPitch, maxAllowedRecoilY);
+                    float oldHoriz = _isAxisInjected ? _savedHorizontalAxisValue : _orbitalFollow.HorizontalAxis.Value;
+                    float oldVert = _isAxisInjected ? _savedVerticalAxisValue : _orbitalFollow.VerticalAxis.Value;
+                    float newHoriz = hasPendingOffset
+                        ? _orbitalFollow.HorizontalAxis.ClampValue(oldHoriz + committedYaw)
+                        : oldHoriz;
+                    float newVert = hasPendingOffset
+                        ? _orbitalFollow.VerticalAxis.ClampValue(oldVert - committedPitch)
+                        : oldVert;
+
+                    if (hasPendingOffset)
+                    {
+                        if (_isAxisInjected)
+                        {
+                            _savedHorizontalAxisValue = newHoriz;
+                            _savedVerticalAxisValue = newVert;
+                        }
+                        else
+                        {
+                            _orbitalFollow.HorizontalAxis.Value = newHoriz;
+                            _orbitalFollow.VerticalAxis.Value = newVert;
+                        }
+
+                        if (_hasLastBaseVerticalAxis)
+                        {
+                            _lastBaseVerticalAxisValue += newVert - oldVert;
+                        }
+                    }
+
+                    baseVertical = newVert;
+                    minVerticalRange = _orbitalFollow.VerticalAxis.Range.x;
                 }
+                else
+                {
+                    float oldHoriz = _isAxisInjected ? _savedHorizontalAxisValue : _panTilt.PanAxis.Value;
+                    float oldVert = _isAxisInjected ? _savedVerticalAxisValue : _panTilt.TiltAxis.Value;
+                    float newHoriz = hasPendingOffset
+                        ? _panTilt.PanAxis.ClampValue(oldHoriz + committedYaw)
+                        : oldHoriz;
+                    float newVert = hasPendingOffset
+                        ? _panTilt.TiltAxis.ClampValue(oldVert - committedPitch)
+                        : oldVert;
+
+                    if (hasPendingOffset)
+                    {
+                        if (_isAxisInjected)
+                        {
+                            _savedHorizontalAxisValue = newHoriz;
+                            _savedVerticalAxisValue = newVert;
+                        }
+                        else
+                        {
+                            _panTilt.PanAxis.Value = newHoriz;
+                            _panTilt.TiltAxis.Value = newVert;
+                        }
+
+                        if (_hasLastBaseVerticalAxis)
+                        {
+                            _lastBaseVerticalAxisValue += newVert - oldVert;
+                        }
+                    }
+
+                    baseVertical = newVert;
+                    minVerticalRange = _panTilt.TiltAxis.Range.x;
+                }
+
+                _committedRecoilYaw = Mathf.Clamp(_committedRecoilYaw + committedYaw, -effectiveMaxYaw, effectiveMaxYaw);
+                float targetTotalYaw = Mathf.Clamp(_committedRecoilYaw + yawKick, -effectiveMaxYaw, effectiveMaxYaw);
+                float clampedYawKick = targetTotalYaw - _committedRecoilYaw;
+                float maxAllowedRecoilY = Mathf.Max(0f, baseVertical - minVerticalRange);
+
+                _currentRecoilOffset = Vector2.zero;
+                _targetRecoilOffset = new Vector2(clampedYawKick, Mathf.Min(scaledRecoilPitch, maxAllowedRecoilY));
             }
             else
             {
                 _targetRecoilOffset.y = Mathf.Clamp(_targetRecoilOffset.y + scaledRecoilPitch, -FallbackMaxPitch, FallbackMaxPitch);
+                _targetRecoilOffset.x = Mathf.Clamp(_targetRecoilOffset.x + yawKick, -effectiveMaxYaw, effectiveMaxYaw);
             }
-
-            _targetRecoilOffset.x = Mathf.Clamp(_targetRecoilOffset.x + yawKick, -effectiveMaxYaw, effectiveMaxYaw);
         }
 
         float incomingShake = weaponData.ShakeIntensity * shakeStrengthMultiplier * safeShakeScale;
@@ -294,6 +360,7 @@ public class CinemachineWeaponFeedback : CinemachineExtension
         _recoveryDelayRemaining = 0f;
         _targetRecoilOffset = Vector2.zero;
         _currentRecoilOffset = Vector2.zero;
+        _committedRecoilYaw = 0f;
         _shakeTimeRemaining = 0f;
         _activeShakeIntensity = 0f;
         _shakePositionDir = Vector3.zero;
@@ -394,7 +461,14 @@ public class CinemachineWeaponFeedback : CinemachineExtension
             }
         }
 
-        if (_currentRecoilOffset.sqrMagnitude <= 0f) return;
+        if (_currentRecoilOffset.sqrMagnitude <= 0f)
+        {
+            if (_targetRecoilOffset.sqrMagnitude <= 0f)
+            {
+                _committedRecoilYaw = 0f;
+            }
+            return;
+        }
 
         if (_orbitalFollow != null)
         {

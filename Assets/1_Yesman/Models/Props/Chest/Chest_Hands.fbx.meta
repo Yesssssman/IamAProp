@@ -119,9 +119,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: HandsRig|Chest_Grenade_Aim
-      takeName: HandsRig|Chest_Grenade_Aim
-      internalID: -94165115001518504
+      name: HandsRig|Chest_Hands_Grenade_Aim
+      takeName: HandsRig|Chest_Hands_Grenade_Aim
+      internalID: -8154177846072565564
       firstFrame: 0
       lastFrame: 179
       wrapMode: 0
@@ -148,9 +148,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: HandsRig|Chest_Grenade_Pinout
-      takeName: HandsRig|Chest_Grenade_Pinout
-      internalID: -2285540936860637908
+      name: HandsRig|Chest_Hands_Grenade_Pinout
+      takeName: HandsRig|Chest_Hands_Grenade_Pinout
+      internalID: 4533541030164173582
       firstFrame: 0
       lastFrame: 42
       wrapMode: 0
@@ -184,9 +184,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: HandsRig|Chest_Grenade_Throw
-      takeName: HandsRig|Chest_Grenade_Throw
-      internalID: -4944318009823587170
+      name: HandsRig|Chest_Hands_Grenade_Throw
+      takeName: HandsRig|Chest_Hands_Grenade_Throw
+      internalID: 3169725228091169743
       firstFrame: 0
       lastFrame: 35
       wrapMode: 0
