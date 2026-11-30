@@ -112,6 +112,9 @@ public class PlayerAnim : PropAnimBase
     /// <summary>단검 2타 공격 애니메이션 상태(<c>Knife_Swing2</c>) 해시.</summary>
     private static readonly int KnifeSwing2State = Animator.StringToHash("Knife_Swing2");
 
+    /// <summary>단검 우클릭 찌르기 공격 애니메이션 상태(<c>Knife_Stab</c>) 해시.</summary>
+    private static readonly int KnifeStabState = Animator.StringToHash("Knife_Stab");
+
     /// <summary>권총 발사 애니메이션 상태(<c>M1911_Shot</c>) 해시.</summary>
     private static readonly int M1911ShotState = Animator.StringToHash("M1911_Shot");
 
@@ -537,7 +540,12 @@ public class PlayerAnim : PropAnimBase
         EWeaponSlotType activeSlot = _weaponInventory.ActiveSlot;
         int shotState = activeSlot switch
         {
-            EWeaponSlotType.Melee => attackVariant == 1 ? KnifeSwing2State : KnifeSwingState,
+            EWeaponSlotType.Melee => attackVariant switch
+            {
+                1 => KnifeSwing2State,
+                2 => KnifeStabState,
+                _ => KnifeSwingState
+            },
             EWeaponSlotType.Secondary => M1911ShotState,
             EWeaponSlotType.Primary => AkShotState,
             EWeaponSlotType.Throwable => GrenadeThrowState,
@@ -976,6 +984,10 @@ public class PlayerAnim : PropAnimBase
                     else if (baseClip == baseClips.secondaryAttackClip && weaponData.HandSecondaryAttackClip != null)
                     {
                         targetClip = weaponData.HandSecondaryAttackClip;
+                    }
+                    else if (baseClip == baseClips.heavyAttackClip && weaponData.HandHeavyAttackClip != null)
+                    {
+                        targetClip = weaponData.HandHeavyAttackClip;
                     }
                     else if (baseClip == baseClips.reloadClip && weaponData.HandReloadClip != null)
                     {

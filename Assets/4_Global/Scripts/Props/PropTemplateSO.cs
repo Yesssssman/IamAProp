@@ -91,6 +91,9 @@ public struct WeaponSlotBaseHandClips
     /// <summary>2타 근접 공격 상태 기준 클립.</summary>
     public AnimationClip secondaryAttackClip;
 
+    /// <summary>우클릭 근접 강공격(찌르기) 상태 기준 클립.</summary>
+    public AnimationClip heavyAttackClip;
+
     /// <summary>재장전 상태 기준 클립.</summary>
     public AnimationClip reloadClip;
 

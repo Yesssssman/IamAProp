@@ -17,12 +17,16 @@ MonoBehaviour:
   weaponType: 1
   slotType: 1
   category: 2
+  weaponIcon: {fileID: 0}
   equippedPrefab: {fileID: 5489145493786919654, guid: c331d4509e2a94446b4dedf64fcae8dd, type: 3}
   worldVisualPrefab: {fileID: 0}
   weaponAnimController: {fileID: 0}
   gripPosition: {x: -0.0139, y: 0.018, z: 0.0018}
   gripRotation: {x: 41.692326, y: 39.301437, z: 304.95862}
   gripScale: {x: 0.4, y: 0.4, z: 0.4}
+  shellGripPosition: {x: 0, y: 0, z: 0}
+  shellGripRotation: {x: 0, y: 0, z: 0}
+  shellGripScale: {x: 1, y: 1, z: 1}
   worldPickupScale: {x: 0.8, y: 0.8, z: 0.8}
   worldPickupColliders:
   - center: {x: -0.01, y: 0, z: -0.258}
@@ -36,7 +40,12 @@ MonoBehaviour:
   handIdleClip: {fileID: -7665465369729928803, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handAttackClip: {fileID: -825554537858325762, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handSecondaryAttackClip: {fileID: -3126985727076928379, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+  handHeavyAttackClip: {fileID: 2119207332875502948, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handReloadClip: {fileID: 0}
+  handReloadStartClip: {fileID: 0}
+  handReloadLoopClip: {fileID: 0}
+  handReloadFinishClip: {fileID: 0}
+  handGrenadeAimClip: {fileID: 0}
   handShotFrames: 0
   weaponShotFrames: 0
   handReloadTotalFrames: 0
@@ -50,6 +59,9 @@ MonoBehaviour:
   isAutomatic: 1
   range: 2.2
   meleeCastRadius: 0.35
+  heavyAttackDamage: 85
+  heavyAttackCooldown: 0.9
+  heavyAttackRange: 2.4
   shotSphereRadiusOverride: 0
   damageFalloff:
     enableDamageFalloff: 0
@@ -60,10 +72,16 @@ MonoBehaviour:
     level2To3Damage: 50
     level3To4Damage: 50
     minDamage: 50
+  pelletsPerShot: 1
+  spreadPresets: []
+  adsSpreadMultiplier: 1
   usesAmmo: 0
   maxAmmo: 0
   maxReserveAmmo: 0
   reloadTime: 0
+  isShellReload: 0
+  shellReloadStartDuration: 0
+  shellInsertInterval: 0.55
   shotClip: {fileID: 0}
   reloadClips: []
   shotVolume: 1
@@ -80,3 +98,17 @@ MonoBehaviour:
   adsAnchorLocalOffset: {x: 0, y: 0, z: 0}
   adsAnchorLocalRotationOffset: {x: 0, y: 0, z: 0}
   adsKickbackZOverride: 0
+  usesScopeOverlay: 0
+  scopeOverlaySprite: {fileID: 0}
+  scopeSensitivityMultiplier: 1
+  casingPrefab: {fileID: 0}
+  grenadePrefab: {fileID: 0}
+  throwForce: 14
+  throwUpwardBias: 0.25
+  throwRandomTorque: 8
+  grenadeFuseTime: 3
+  explosionRadius: 5
+  explosionMinDamage: 25
+  throwSpawnForwardOffset: 0.45
+  throwSpawnRightOffset: 0.15
+  throwSpawnUpOffset: 0.1

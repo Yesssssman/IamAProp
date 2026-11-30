@@ -986,6 +986,14 @@ public class PlayerController : PropControllerBase
             return;
         }
 
+        if (_weaponInventory != null
+            && _weaponInventory.ActiveSlot == EWeaponSlotType.Melee
+            && _weaponController != null)
+        {
+            _weaponController.TryMeleeHeavyAttack();
+            return;
+        }
+
         if (_fpsAdsController == null) return;
 
         _isAimHeld = true;

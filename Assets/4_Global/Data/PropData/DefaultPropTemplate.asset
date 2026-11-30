@@ -87,6 +87,7 @@ MonoBehaviour:
     idleClip: {fileID: 0}
     attackClip: {fileID: 0}
     secondaryAttackClip: {fileID: 0}
+    heavyAttackClip: {fileID: 0}
     reloadClip: {fileID: 0}
     reloadStartClip: {fileID: 0}
     reloadLoopClip: {fileID: 0}
@@ -96,6 +97,7 @@ MonoBehaviour:
     idleClip: {fileID: -7665465369729928803, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     attackClip: {fileID: -825554537858325762, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     secondaryAttackClip: {fileID: -3126985727076928379, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    heavyAttackClip: {fileID: 2119207332875502948, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     reloadClip: {fileID: 0}
     reloadStartClip: {fileID: 0}
     reloadLoopClip: {fileID: 0}
@@ -105,6 +107,7 @@ MonoBehaviour:
     idleClip: {fileID: -4528279105999121834, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     attackClip: {fileID: -4445914306707852730, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     secondaryAttackClip: {fileID: 0}
+    heavyAttackClip: {fileID: 0}
     reloadClip: {fileID: -7851223266158103639, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     reloadStartClip: {fileID: 0}
     reloadLoopClip: {fileID: 0}
@@ -114,6 +117,7 @@ MonoBehaviour:
     idleClip: {fileID: -6878191168479885631, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     attackClip: {fileID: -1455791241674618426, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     secondaryAttackClip: {fileID: 0}
+    heavyAttackClip: {fileID: 0}
     reloadClip: {fileID: -8794803593805319676, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     reloadStartClip: {fileID: -6130592870536152902, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     reloadLoopClip: {fileID: -7710381101483094694, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
@@ -123,6 +127,7 @@ MonoBehaviour:
     idleClip: {fileID: 2452309830685414207, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     attackClip: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
     secondaryAttackClip: {fileID: 0}
+    heavyAttackClip: {fileID: 0}
     reloadClip: {fileID: 0}
     reloadStartClip: {fileID: 0}
     reloadLoopClip: {fileID: 0}

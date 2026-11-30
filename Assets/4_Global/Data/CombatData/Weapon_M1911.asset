@@ -35,6 +35,9 @@ MonoBehaviour:
   - center: {x: 0, y: -0.038, z: 0.018}
     size: {x: 0.03, y: 0.096, z: 0.065}
     rotation: {x: -14, y: 0, z: 0}
+  - center: {x: 0, y: 0.028, z: -0.243}
+    size: {x: 0.03, y: 0.03, z: 0.178}
+    rotation: {x: 0, y: 0, z: 0}
   usesAimLocomotion: 1
   handDrawClip: {fileID: 5720448858562440716, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handIdleClip: {fileID: -4528279105999121834, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
@@ -78,7 +81,7 @@ MonoBehaviour:
   isShellReload: 0
   shellReloadStartDuration: 0
   shellInsertInterval: 0.55
-  shotClip: {fileID: 8300000, guid: 8d8f9f7ca40a24481b6e5511e984946d, type: 3}
+  shotClip: {fileID: 8300000, guid: 72f1fc9b1a08f428781f0eae8db4cd39, type: 3}
   reloadClips:
   - {fileID: 8300000, guid: a39dfede3565247b8ae5e7b7a7900541, type: 3}
   - {fileID: 8300000, guid: d460b3bd67c8a4f94a0097115f7f3770, type: 3}

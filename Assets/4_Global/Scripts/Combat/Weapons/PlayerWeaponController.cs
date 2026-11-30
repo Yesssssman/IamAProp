@@ -40,6 +40,7 @@ public class PlayerWeaponController : NetworkBehaviour
     private const float FireRateTolerance = 0.03f; // 네트워크 지터를 고려한 서버 발사 쿨다운 허용 오차 (초)
     private const float MeleeComboBufferWindow = 0.14f; // 근접 공격 막바지에 선입력을 허용하는 남은 쿨다운 시간 (초)
     private const float MeleeComboGraceWindow = 0.25f; // 근접 쿨다운 종료 후 콤보를 이어갈 수 있는 유예 시간 (초)
+    private const byte MeleeHeavyAttackVariant = 2; // 근접무기 우클릭 강공격(찌르기) 변형 코드
     private const int DefaultCombatLayerMask = (1 << 0) | (1 << 3) | (1 << 6) | (1 << 7) | (1 << 8); // Default, Ground, Player, Hitbox, Wall
     private const int MaxShotGizmoTraces = 48; // 동시에 표시할 최근 사격 궤적 기즈모 최대 개수 (12발 산탄 4회분)
     private const float ShellInsertTimeTolerance = 0.08f; // 1발 장전 서버 간격 검증 허용 오차 (초)
@@ -123,6 +124,9 @@ public class PlayerWeaponController : NetworkBehaviour
 
     /// <summary>단발 무기 발사를 위한 이번 입력 프레임의 사격 요청 플래그 (소유자 전용).</summary>
     private bool _fireRequested;
+
+    /// <summary>근접무기 우클릭 강공격(찌르기) 요청 플래그 (소유자 전용).</summary>
+    private bool _heavyMeleeRequested;
 
     /// <summary>근접 무기 직전 공격 콤보 단계 (0: Swing1, 1: Swing2, 소유자 전용).</summary>
     private byte _meleeComboStep;
@@ -333,6 +337,7 @@ public class PlayerWeaponController : NetworkBehaviour
         {
             _meleeComboStep = 0;
             _meleeComboExpireTime = 0f;
+            _heavyMeleeRequested = false;
         }
 
         // 샷건 1발 장전 중 사격 입력이 들어오면 루프 종료(Has Exit Time) 후 예약 발사한다.
@@ -365,15 +370,17 @@ public class PlayerWeaponController : NetworkBehaviour
             }
         }
 
-        if (!_isFireHeld && !_fireRequested) return;
+        if (!_isFireHeld && !_fireRequested && !_heavyMeleeRequested) return;
         if (_playerHealth != null && _playerHealth.IsDead)
         {
             _fireRequested = false;
+            _heavyMeleeRequested = false;
             return;
         }
         if (_isOwnerReloading || (IsServerInitialized && _isServerReloading) || _playerAnim.IsSwappingWeapon)
         {
             _fireRequested = false;
+            _heavyMeleeRequested = false;
             return;
         }
 
@@ -381,6 +388,7 @@ public class PlayerWeaponController : NetworkBehaviour
         if (weaponData == null)
         {
             _fireRequested = false;
+            _heavyMeleeRequested = false;
             return;
         }
 
@@ -399,10 +407,12 @@ public class PlayerWeaponController : NetworkBehaviour
                 _playerAnim.SetGrenadeAiming(true);
             }
             _fireRequested = false;
+            _heavyMeleeRequested = false;
             return;
         }
 
-        if (!weaponData.IsAutomatic && !_fireRequested) return;
+        bool isHeavyMeleeRequest = activeSlot == EWeaponSlotType.Melee && _heavyMeleeRequested && weaponData.HasHeavyAttack;
+        if (!weaponData.IsAutomatic && !_fireRequested && !isHeavyMeleeRequest) return;
 
         int slotIndex = (int)activeSlot;
         if (slotIndex < 0 || slotIndex >= _ownerStates.Length) return;
@@ -414,11 +424,13 @@ public class PlayerWeaponController : NetworkBehaviour
             if (activeSlot == EWeaponSlotType.Melee && remainingCooldown > MeleeComboBufferWindow)
             {
                 _fireRequested = false;
+                _heavyMeleeRequested = false;
             }
             return;
         }
 
         _fireRequested = false;
+        _heavyMeleeRequested = false;
 
         if (weaponData.UsesAmmo && _ownerStates[slotIndex].currentAmmo <= 0)
         {
@@ -429,20 +441,30 @@ public class PlayerWeaponController : NetworkBehaviour
         byte attackVariant = 0;
         if (activeSlot == EWeaponSlotType.Melee)
         {
-            if (Time.time <= _meleeComboExpireTime)
+            if (isHeavyMeleeRequest)
             {
-                _meleeComboStep = (byte)((_meleeComboStep + 1) % 2);
+                _meleeComboStep = 0;
+                _meleeComboExpireTime = 0f;
+                attackVariant = MeleeHeavyAttackVariant;
             }
             else
             {
-                _meleeComboStep = 0;
+                if (Time.time <= _meleeComboExpireTime)
+                {
+                    _meleeComboStep = (byte)((_meleeComboStep + 1) % 2);
+                }
+                else
+                {
+                    _meleeComboStep = 0;
+                }
+                attackVariant = _meleeComboStep;
             }
-            attackVariant = _meleeComboStep;
         }
 
-        float nextFireTime = Time.time + weaponData.AttackCooldown;
+        float attackCooldown = isHeavyMeleeRequest ? weaponData.HeavyAttackCooldown : weaponData.AttackCooldown;
+        float nextFireTime = Time.time + attackCooldown;
         _ownerStates[slotIndex].nextFireTime = nextFireTime;
-        if (activeSlot == EWeaponSlotType.Melee)
+        if (activeSlot == EWeaponSlotType.Melee && !isHeavyMeleeRequest)
         {
             _meleeComboExpireTime = nextFireTime + MeleeComboGraceWindow;
         }
@@ -634,6 +656,7 @@ public class PlayerWeaponController : NetworkBehaviour
     {
         _isFireHeld = false;
         _fireRequested = false;
+        _heavyMeleeRequested = false;
         _isGrenadeAiming = false;
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
@@ -728,6 +751,19 @@ public class PlayerWeaponController : NetworkBehaviour
         _isFireHeld = isHeld;
     }
 
+    /// <summary>근접무기 장착 중 마우스 우클릭 강공격(찌르기)을 요청한다.</summary>
+    public void TryMeleeHeavyAttack()
+    {
+        if (!IsOwner || !IsSpawned || _weaponInventory == null) return;
+        if (_playerHealth != null && _playerHealth.IsDead) return;
+        if (_weaponInventory.ActiveSlot != EWeaponSlotType.Melee) return;
+
+        WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
+        if (weaponData == null || !weaponData.HasHeavyAttack) return;
+
+        _heavyMeleeRequested = true;
+    }
+
     /// <summary>진행 중인 수류탄 조준과 포물선 궤적 미리보기를 즉시 취소한다.</summary>
     public void CancelGrenadeAim()
     {
@@ -749,6 +785,7 @@ public class PlayerWeaponController : NetworkBehaviour
     {
         _isFireHeld = false;
         _fireRequested = false;
+        _heavyMeleeRequested = false;
         _isGrenadeAiming = false;
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
@@ -952,9 +989,10 @@ public class PlayerWeaponController : NetworkBehaviour
             SyncAmmoTargetRpc(Owner, slot, updatedAmmo.CurrentAmmo, updatedAmmo.ReserveAmmo);
         }
 
-        _serverNextFireTimes[slotIndex] = Time.time + weaponData.AttackCooldown;
-
         bool isMelee = weaponData.Category == EWeaponCategory.Melee;
+        bool isHeavyMelee = isMelee && attackVariant == MeleeHeavyAttackVariant && weaponData.HasHeavyAttack;
+        _serverNextFireTimes[slotIndex] = Time.time + (isHeavyMelee ? weaponData.HeavyAttackCooldown : weaponData.AttackCooldown);
+        float attackRange = isHeavyMelee ? weaponData.HeavyAttackRange : weaponData.Range;
         Vector3 serverPivotOrigin = _playerController != null
             ? _playerController.GetFireOrigin()
             : transform.position + Vector3.up * 0.35f;
@@ -1024,7 +1062,7 @@ public class PlayerWeaponController : NetworkBehaviour
 
         bool hasValidHit = false;
         Collider hitCollider = null;
-        Vector3 hitPoint = fireOrigin + direction * weaponData.Range;
+        Vector3 hitPoint = fireOrigin + direction * attackRange;
 
         // 1단계: 다중 펠릿 무기(샷건)는 5개 고정 탄착군 프리셋을 순환하며 총구에서 다중 Raycast를 일괄 판정한다.
         if (!isMelee && weaponData.IsMultiPellet)
@@ -1197,14 +1235,14 @@ public class PlayerWeaponController : NetworkBehaviour
                     castRadius,
                     direction,
                     _hitBuffer,
-                    weaponData.Range,
+                    attackRange,
                     hitLayerMask,
                     QueryTriggerInteraction.Ignore)
                 : Physics.RaycastNonAlloc(
                     fireOrigin,
                     direction,
                     _hitBuffer,
-                    weaponData.Range,
+                    attackRange,
                     hitLayerMask,
                     QueryTriggerInteraction.Ignore);
 
@@ -1225,7 +1263,10 @@ public class PlayerWeaponController : NetworkBehaviour
             IDamageable damageable = hitCollider.GetComponentInParent<IDamageable>();
             if (damageable != null && !damageable.IsDead)
             {
-                float finalDamage = weaponData.EvaluateDamage(hitDistance, out int falloffLevel);
+                int falloffLevel = 1;
+                float finalDamage = isHeavyMelee
+                    ? weaponData.HeavyAttackDamage
+                    : weaponData.EvaluateDamage(hitDistance, out falloffLevel);
                 DamageHitInfo hitInfo = new DamageHitInfo
                 {
                     HitDirection = direction,

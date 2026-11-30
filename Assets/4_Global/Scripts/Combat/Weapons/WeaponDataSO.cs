@@ -151,6 +151,9 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>손 애니메이터의 2타 근접 공격 상태에 오버라이드할 클립.</summary>
     [SerializeField] private AnimationClip handSecondaryAttackClip;
 
+    /// <summary>손 애니메이터의 우클릭 근접 강공격(찌르기) 상태에 오버라이드할 클립.</summary>
+    [SerializeField] private AnimationClip handHeavyAttackClip;
+
     /// <summary>손 애니메이터의 재장전 상태 및 왼손 탄창 샘플링에 사용할 클립.</summary>
     [SerializeField] private AnimationClip handReloadClip;
 
@@ -218,6 +221,18 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>근접 공격 시 사용할 구체 캐스트 반지름 (0이면 Raycast 사용, 미터).</summary>
     [Min(0f)]
     [SerializeField] private float meleeCastRadius;
+
+    /// <summary>근접무기 우클릭 강공격(찌르기) 적중 데미지 (0 이하면 기본 데미지 사용).</summary>
+    [Min(0f)]
+    [SerializeField] private float heavyAttackDamage;
+
+    /// <summary>근접무기 우클릭 강공격(찌르기) 후 대기 시간 (0 이하면 기본 발사 간격 사용, 초 단위).</summary>
+    [Min(0f)]
+    [SerializeField] private float heavyAttackCooldown;
+
+    /// <summary>근접무기 우클릭 강공격(찌르기) 최대 사거리 (0 이하면 기본 사거리 사용, 미터).</summary>
+    [Min(0f)]
+    [SerializeField] private float heavyAttackRange;
 
     /// <summary>총기 히트스캔 구체 캐스트 반지름 오버라이드 (0 이하면 <see cref="PlayerWeaponController"/> 기본값 사용, 미터).</summary>
     [Min(0f)]
@@ -448,6 +463,9 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>손 2타 근접 공격 오버라이드 클립.</summary>
     public AnimationClip HandSecondaryAttackClip => handSecondaryAttackClip;
 
+    /// <summary>손 우클릭 근접 강공격(찌르기) 오버라이드 클립.</summary>
+    public AnimationClip HandHeavyAttackClip => handHeavyAttackClip;
+
     /// <summary>손 재장전 오버라이드 클립.</summary>
     public AnimationClip HandReloadClip => handReloadClip;
 
@@ -504,6 +522,18 @@ public class WeaponDataSO : ScriptableObject
 
     /// <summary>근접 구체 캐스트 반지름 (미터).</summary>
     public float MeleeCastRadius => meleeCastRadius;
+
+    /// <summary>근접 우클릭 강공격(찌르기) 지원 여부.</summary>
+    public bool HasHeavyAttack => category == EWeaponCategory.Melee && (handHeavyAttackClip != null || heavyAttackDamage > 0f);
+
+    /// <summary>근접 우클릭 강공격(찌르기) 데미지.</summary>
+    public float HeavyAttackDamage => heavyAttackDamage > 0f ? heavyAttackDamage : damage;
+
+    /// <summary>근접 우클릭 강공격(찌르기) 대기 시간 (초 단위).</summary>
+    public float HeavyAttackCooldown => heavyAttackCooldown > 0f ? heavyAttackCooldown : AttackCooldown;
+
+    /// <summary>근접 우클릭 강공격(찌르기) 최대 사거리 (미터).</summary>
+    public float HeavyAttackRange => heavyAttackRange > 0f ? heavyAttackRange : range;
 
     /// <summary>총기 구체 캐스트 반지름 오버라이드 (0 이하면 기본값 사용, 미터).</summary>
     public float ShotSphereRadiusOverride => shotSphereRadiusOverride;
