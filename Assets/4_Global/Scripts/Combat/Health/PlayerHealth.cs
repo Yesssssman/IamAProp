@@ -47,6 +47,9 @@ public class PlayerHealth : NetworkBehaviour, IDamageable
     /// <summary>서버에서 실제 데미지가 적용된 직후 (최종 데미지, 공격자 연결)을 알리는 이벤트.</summary>
     public event Action<float, NetworkConnection> OnDamaged;
 
+    /// <summary>소유자 클라이언트에서 피해를 받았을 때 공격이 들어온 월드 방향을 알린다.</summary>
+    public event Action<Vector3> OnOwnerHitDirection;
+
     /// <summary>서버에서 체력이 0에 도달했을 때 공격자 연결과 함께 발생하는 이벤트.</summary>
     public event Action<NetworkConnection> OnDied;
 
@@ -144,6 +147,9 @@ public class PlayerHealth : NetworkBehaviour, IDamageable
 
         OnDamaged?.Invoke(finalDamage, attacker);
 
+        if (Owner != null && Owner.IsValid && hitInfo.HitDirection != Vector3.zero)
+            NotifyOwnerHitDirectionTargetRpc(Owner, -hitInfo.HitDirection);
+
         if (diedNow)
         {
             NetworkObject killerObject = hitInfo.AttackerObject;
@@ -204,6 +210,12 @@ public class PlayerHealth : NetworkBehaviour, IDamageable
     // ***************************************************************
     // Network RPCs
     // ***************************************************************
+
+    [TargetRpc]
+    private void NotifyOwnerHitDirectionTargetRpc(NetworkConnection target, Vector3 sourceDirection)
+    {
+        OnOwnerHitDirection?.Invoke(sourceDirection);
+    }
 
     /// <summary>사망한 플레이어의 소유자 클라이언트에만 킬러 <see cref="NetworkObject"/> 정보를 전달한다.</summary>
     [TargetRpc]

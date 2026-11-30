@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class UserHudController : MonoBehaviour
@@ -21,11 +20,6 @@ public class UserHudController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float _secondsPerSegment = 0.12f;
     [SerializeField, Min(0f)] private float accelSpeed = 5f;
 
-    [Header("Profile Setting")]
-    [SerializeField] private RawImage _profile;
-    [SerializeField] private RenderTexture _renderTexture;
-
-    private PortraitScene _profileController;
     private float _maxHp = PreviewMaxHp;
     private float _displayedSegments;
     private float _targetSegments;
@@ -33,22 +27,12 @@ public class UserHudController : MonoBehaviour
 
     private void Awake()
     {
-        if (_profile != null)
-            _profile.texture = _renderTexture;
-
         SetHealthImmediate(_hp, _maxHp);
-    }
-
-    private void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-        ConnectProfile(SceneManager.GetSceneByName("PropProfile"));
     }
 
     private void OnDisable()
     {
         ResetDamageEffects();
-        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void Update()
@@ -78,27 +62,6 @@ public class UserHudController : MonoBehaviour
             _drainElapsed = 0f;
 
         UpdateHealthFill(previousSegments);
-    }
-
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        ConnectProfile(scene);
-    }
-
-    private void ConnectProfile(Scene scene)
-    {
-        if (!scene.IsValid() || !scene.isLoaded || scene.name != "PropProfile")
-            return;
-
-        foreach (GameObject root in scene.GetRootGameObjects())
-        {
-            PortraitScene controller = root.GetComponentInChildren<PortraitScene>();
-            if (controller != null)
-            {
-                _profileController = controller;
-                return;
-            }
-        }
     }
 
     public void SetHealth(float currentHp, float maxHp)
@@ -138,7 +101,13 @@ public class UserHudController : MonoBehaviour
         {
             Image fillImage = _healthGroup[i];
             if (fillImage != null)
-                fillImage.fillAmount = Mathf.Clamp01(_displayedSegments - i);
+            {
+                float fill = Mathf.Clamp01(_displayedSegments - i);
+                if (fillImage.TryGetComponent(out SlantedHealthFill slantedFill))
+                    slantedFill.SetFraction(fill);
+                else
+                    fillImage.fillAmount = fill;
+            }
 
             if (i >= _damageEffects.Length || _damageEffects[i] == null)
                 continue;

@@ -63,7 +63,7 @@ public sealed class DamageDirectionPreviewInput : MonoBehaviour
 
     public void PreviewHit(int directionIndex)
     {
-        if (_indicator == null || directionIndex < 0 || directionIndex >= StandaloneKeys.Length)
+        if (directionIndex < 0 || directionIndex >= StandaloneKeys.Length)
             return;
 
         Transform view = _view != null ? _view : Camera.main?.transform;
@@ -85,14 +85,12 @@ public sealed class DamageDirectionPreviewInput : MonoBehaviour
             if (health == null)
                 return;
 
-            float previousHealth = health.CurrentHealth;
             var hit = new DamageHitInfo { HitDirection = -direction };
             health.TakeDamage(PreviewDamage, null, in hit);
-            if (health.CurrentHealth >= previousHealth)
-                return;
+            return;
         }
 
-        _indicator.Show(sourcePosition, player, view);
+        _indicator?.Show(sourcePosition, player, view);
     }
 
     public void ResetPreviewHealth()
