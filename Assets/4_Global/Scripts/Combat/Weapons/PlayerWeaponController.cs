@@ -949,6 +949,20 @@ public class PlayerWeaponController : NetworkBehaviour
         weaponAudioSource.PlayOneShot(drawClip, weaponData.ReloadVolume);
     }
 
+    /// <summary>현재 장착한 투척무기의 조준 대기(좌클릭 홀드 시작) 사운드를 1회 재생한다.</summary>
+    public void PlayThrowableAimSound()
+    {
+        if (!IsSpawned || weaponAudioSource == null || _weaponInventory == null) return;
+        if (PredictionManager != null && PredictionManager.IsReconciling) return;
+        if (_playerHealth != null && _playerHealth.IsDead) return;
+        if (_playerController != null && _playerController.IsRagdollIdle) return;
+
+        WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
+        if (weaponData == null || !weaponData.IsThrowable || weaponData.ThrowAimClip == null) return;
+
+        weaponAudioSource.PlayOneShot(weaponData.ThrowAimClip, weaponData.ShotVolume);
+    }
+
     // ***************************************************************
     // Network RPCs
     // ***************************************************************
@@ -1524,6 +1538,20 @@ public class PlayerWeaponController : NetworkBehaviour
         {
             _meleeComboStep = 0;
             _meleeComboExpireTime = 0f;
+        }
+
+        if (state.Slot == EWeaponSlotType.Throwable
+            && IsSpawned
+            && weaponAudioSource != null
+            && _weaponInventory != null
+            && !(_playerHealth != null && _playerHealth.IsDead)
+            && !(PredictionManager != null && PredictionManager.IsReconciling))
+        {
+            WeaponDataSO throwableData = _weaponInventory.GetWeaponDataById(state.WeaponId);
+            if (throwableData != null && throwableData.IsThrowable && throwableData.DrawSoundClip != null)
+            {
+                weaponAudioSource.PlayOneShot(throwableData.DrawSoundClip, throwableData.ReloadVolume);
+            }
         }
 
         if (!IsOwner || _weaponInventory == null || _ownerStates == null) return;

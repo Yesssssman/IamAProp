@@ -34,10 +34,10 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     [SerializeField] protected Transform aimPitchTarget;
 
     /// <summary>상하 조준 시 허용하는 최소(위쪽) 피치 각도 (도 단위).</summary>
-    [SerializeField] private float minAimPitch = -20f;
+    [SerializeField] private float minAimPitch = -60f;
 
     /// <summary>상하 조준 시 허용하는 최대(아래쪽) 피치 각도 (도 단위).</summary>
-    [SerializeField] private float maxAimPitch = 70f;
+    [SerializeField] private float maxAimPitch = 60f;
 
     /// <summary>상하 조준 피치 각도 보간 속력.</summary>
     [SerializeField] private float aimPitchLerpSpeed = 20f;
@@ -204,6 +204,9 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
 
     /// <summary>상하 조준 최대 피치 각도 (도 단위).</summary>
     protected float MaxAimPitch => maxAimPitch;
+
+    /// <summary>현재 프레임에 보간 적용된 상하 조준 각도 (도 단위).</summary>
+    protected float CurrentAimPitch => _currentAimPitch;
 
     /// <summary>현재 프롭의 회전 감쇠 시간 (초 단위).</summary>
     protected float RotationSmoothTime => propData != null ? propData.RotationSmoothTime : DefaultRotationSmoothTime;

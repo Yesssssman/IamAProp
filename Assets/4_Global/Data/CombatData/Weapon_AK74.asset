@@ -85,7 +85,7 @@ MonoBehaviour:
   isShellReload: 0
   shellReloadStartDuration: 0
   shellInsertInterval: 0.55
-  shotClip: {fileID: 8300000, guid: d44826b5c59704bab8c38530fe916d45, type: 3}
+  shotClip: {fileID: 8300000, guid: d2d5f893e33ad426bac23c74737a79d1, type: 3}
   reloadClips:
   - {fileID: 8300000, guid: aece61f4651184bc78afcc002981c9a4, type: 3}
   - {fileID: 8300000, guid: 91c3f457d7fe349c7b6f9b1c66de2109, type: 3}

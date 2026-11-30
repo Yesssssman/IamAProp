@@ -692,11 +692,17 @@ public class PlayerAnim : PropAnimBase
     {
         if (handAnimator == null || !handAnimator.enabled) return;
 
+        bool wasAiming = handAnimator.GetBool(IsGrenadeAimingParam);
         bool active = isAiming
             && !(_playerHealth != null && _playerHealth.IsDead)
             && _weaponInventory != null
             && _weaponInventory.ActiveSlot == EWeaponSlotType.Throwable;
         handAnimator.SetBool(IsGrenadeAimingParam, active);
+
+        if (active && !wasAiming)
+        {
+            _weaponController?.PlayThrowableAimSound();
+        }
 
         if (!IsOwner || !IsSpawned) return;
 
@@ -870,7 +876,12 @@ public class PlayerAnim : PropAnimBase
         if (_isDeadVisualApplied || (_playerHealth != null && _playerHealth.IsDead)) return;
         if (handAnimator == null || !handAnimator.enabled) return;
 
+        bool wasAiming = handAnimator.GetBool(IsGrenadeAimingParam);
         handAnimator.SetBool(IsGrenadeAimingParam, isAiming);
+        if (isAiming && !wasAiming)
+        {
+            _weaponController?.PlayThrowableAimSound();
+        }
     }
 
     /// <summary>서버가 결정한 <paramref name="hitIndex"/>로 모든 클라이언트의 피격 애니메이션을 재생한다.</summary>

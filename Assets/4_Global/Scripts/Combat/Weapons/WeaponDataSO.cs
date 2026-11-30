@@ -285,6 +285,12 @@ public class WeaponDataSO : ScriptableObject
     [Header("사운드")]
     [SerializeField] private AudioClip shotClip;
 
+    /// <summary>무기 장착(드로우) 시 재생할 전용 오디오 클립 (비워두면 <see cref="reloadClips"/> 마지막 요소 사용).</summary>
+    [SerializeField] private AudioClip drawClip;
+
+    /// <summary>투척무기 조준 대기(좌클릭 홀드 시작) 시 재생할 오디오 클립.</summary>
+    [SerializeField] private AudioClip throwAimClip;
+
     /// <summary>재장전 단계별 오디오 클립 (마지막 요소는 드로우 노리쇠/슬라이드 사운드로 공용).</summary>
     [SerializeField] private AudioClip[] reloadClips;
 
@@ -580,8 +586,13 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>재장전 단계별 오디오 클립 배열.</summary>
     public AudioClip[] ReloadClips => reloadClips;
 
-    /// <summary>드로우 시 재사용하는 노리쇠/슬라이드 오디오 클립 (<see cref="reloadClips"/> 마지막 요소).</summary>
-    public AudioClip DrawSoundClip => reloadClips != null && reloadClips.Length > 0 ? reloadClips[reloadClips.Length - 1] : null;
+    /// <summary>드로우 시 재생할 오디오 클립 (<see cref="drawClip"/> 우선, 비어 있으면 <see cref="reloadClips"/> 마지막 요소).</summary>
+    public AudioClip DrawSoundClip => drawClip != null
+        ? drawClip
+        : (reloadClips != null && reloadClips.Length > 0 ? reloadClips[reloadClips.Length - 1] : null);
+
+    /// <summary>투척무기 조준 대기(좌클릭 홀드 시작) 시 재생할 오디오 클립.</summary>
+    public AudioClip ThrowAimClip => throwAimClip;
 
     /// <summary>사격 사운드 볼륨 배율.</summary>
     public float ShotVolume => shotVolume;

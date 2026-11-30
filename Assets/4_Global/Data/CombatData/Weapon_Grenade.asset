@@ -37,6 +37,7 @@ MonoBehaviour:
   handIdleClip: {fileID: 2452309830685414207, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handAttackClip: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
   handSecondaryAttackClip: {fileID: 0}
+  handHeavyAttackClip: {fileID: 0}
   handReloadClip: {fileID: 0}
   handReloadStartClip: {fileID: 0}
   handReloadLoopClip: {fileID: 0}
@@ -55,6 +56,9 @@ MonoBehaviour:
   isAutomatic: 0
   range: 20
   meleeCastRadius: 0
+  heavyAttackDamage: 0
+  heavyAttackCooldown: 0
+  heavyAttackRange: 0
   shotSphereRadiusOverride: 0
   damageFalloff:
     enableDamageFalloff: 1
@@ -75,7 +79,9 @@ MonoBehaviour:
   isShellReload: 0
   shellReloadStartDuration: 0
   shellInsertInterval: 0.55
-  shotClip: {fileID: 0}
+  shotClip: {fileID: 8300000, guid: ec9660b08af8543d8bb80125e599481b, type: 3}
+  drawClip: {fileID: 8300000, guid: 3031a49dd19f249079fb9c7d809ab3d9, type: 3}
+  throwAimClip: {fileID: 8300000, guid: f4f6e41869a3043b3948fd695fe93cb4, type: 3}
   reloadClips: []
   shotVolume: 1
   reloadVolume: 1
@@ -91,7 +97,10 @@ MonoBehaviour:
   adsAnchorLocalOffset: {x: 0, y: 0, z: 0}
   adsAnchorLocalRotationOffset: {x: 0, y: 0, z: 0}
   adsKickbackZOverride: 0
-  casingParticlePrefab: {fileID: 0}
+  usesScopeOverlay: 0
+  scopeOverlaySprite: {fileID: 0}
+  scopeSensitivityMultiplier: 1
+  casingPrefab: {fileID: 0}
   grenadePrefab: {fileID: 6029842219414395184, guid: d465de454fe424e099118612210e4496, type: 3}
   throwForce: 14
   throwUpwardBias: 0.25

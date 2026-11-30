@@ -16,6 +16,7 @@ public class PlayerController : PropControllerBase
 
     private const float DefaultTpsViewOffsetY = 0.45f; // TpsViewPos가 없을 때 사용할 기본 추적 높이
     private const int DefaultWallRetractLayerMask = (1 << 0) | (1 << 3) | (1 << 8); // Default, Ground, Wall
+    private const float MaxCombinedUpPitch = 88f; // 상향 조준과 합산 시 총구가 수직 뒤로 넘어가지 않도록 제한할 최대 상방 각도 (도)
     private const float InteractRayRadius = 0.25f; // 문/창문 크로스헤어 탐색 구체 반지름 (미터)
     private const float InteractCameraRangeBonus = 4.5f; // 3인칭 카메라와 캐릭터 사이 거리 보정 (미터)
     private const float InteractFallbackRadius = 3.2f; // 크로스헤어 미적중 시 주변 근접 탐색 반경 (미터)
@@ -41,11 +42,11 @@ public class PlayerController : PropControllerBase
     /// <summary>크로스헤어 레이캐스트 미충돌 시 사용할 카메라 전방 기본 조준 거리 (미터).</summary>
     [SerializeField] private float defaultAimDistance = 100f;
 
-    /// <summary>벽 근접 시 총기 후퇴(Wall-Retract) 기능 활성화 여부.</summary>
-    [Header("벽 근접 총기 후퇴 (Wall-Retract)")]
+    /// <summary>벽 근접 시 총구 들기(Wall-Tuck) 기능 활성화 여부.</summary>
+    [Header("벽 근접 총기 들기 (Wall-Tuck)")]
     [SerializeField] private bool enableWallRetract = true;
 
-    /// <summary>총기 후퇴 감지에 포함할 벽/지형 레이어 마스크.</summary>
+    /// <summary>총구 들기 감지에 포함할 벽/지형 레이어 마스크.</summary>
     [SerializeField] private LayerMask wallRetractLayerMask = DefaultWallRetractLayerMask;
 
     /// <summary>벽 근접 감지 구체 캐스트 반지름 (미터).</summary>
@@ -56,21 +57,13 @@ public class PlayerController : PropControllerBase
     [Min(0f)]
     [SerializeField] private float wallRetractClearance = 0.08f;
 
-    /// <summary>벽 근접 시 총기를 뒤로 당길 수 있는 최대 거리 (미터).</summary>
-    [Min(0f)]
-    [SerializeField] private float wallRetractMaxDistance = 0.65f;
+    /// <summary>벽 근접 시 총구를 위로 접어 올릴 수 있는 최대 각도 (도 단위).</summary>
+    [Range(0f, 89f)]
+    [SerializeField] private float wallTuckMaxAngle = 85f;
 
-    /// <summary>총기 후퇴 및 원복 보간 속도.</summary>
+    /// <summary>벽·바닥에서 멀어질 때 총구가 원위치로 복귀하는 보간 속도.</summary>
     [Min(0.1f)]
     [SerializeField] private float wallRetractSpeed = 18f;
-
-    /// <summary>1인칭 정조준(ADS) 진입을 제한하는 총기 후퇴 거리 임계값 (미터).</summary>
-    [Min(0f)]
-    [SerializeField] private float adsEnterWallRetractThreshold = 0.05f;
-
-    /// <summary>1인칭 정조준(ADS) 유지 중 자동 해제되는 총기 후퇴 거리 임계값 (미터).</summary>
-    [Min(0f)]
-    [SerializeField] private float adsExitWallRetractThreshold = 0.12f;
 
     /// <summary>크로스헤어 레이캐스트 결과를 저장하는 재사용 버퍼.</summary>
     private readonly RaycastHit[] _aimHits = new RaycastHit[16];
@@ -114,8 +107,11 @@ public class PlayerController : PropControllerBase
     /// <summary>현재 마우스 우클릭(정조준) 입력이 유지되고 있는지 여부.</summary>
     private bool _isAimHeld;
 
-    /// <summary>벽 근접 감지로 현재 적용 중인 총기 후퇴 거리 (미터).</summary>
-    private float _currentWallRetract;
+    /// <summary>벽 근접 감지로 현재 적용 중인 총구 상향 회전 각도 (도 단위).</summary>
+    private float _currentWallTuckAngle;
+
+    /// <summary>장애물 거리가 총 길이보다 짧아 1인칭 정조준(ADS)을 차단해야 하는지 여부.</summary>
+    private bool _isWallBlockingAds;
 
     /// <summary>카운트다운·종료 등 매치 상태에 의해 이동·전투 입력이 잠겨 있는지 여부.</summary>
     private bool _isInputLocked;
@@ -152,8 +148,8 @@ public class PlayerController : PropControllerBase
     /// <summary>현재 1인칭 정조준(ADS) 모드가 활성화되어 있는지 여부.</summary>
     public bool IsAdsActive => _fpsAdsController != null && _fpsAdsController.IsAdsActive;
 
-    /// <summary>벽 근접 감지로 현재 적용 중인 총기 후퇴 거리 (미터).</summary>
-    public float CurrentWallRetractDistance => _currentWallRetract;
+    /// <summary>벽 근접 감지로 현재 적용 중인 총구 상향 회전 각도 (도 단위).</summary>
+    public float CurrentWallTuckAngle => _currentWallTuckAngle;
 
     /// <summary>매치 상태에 의해 로컬 입력이 잠겨 있는지 여부.</summary>
     public bool IsInputLocked => _isInputLocked;
@@ -190,14 +186,15 @@ public class PlayerController : PropControllerBase
 
         if (!IsSpawned || IsDead || IsRagdollIdle || aimPitchTarget == null)
         {
-            _currentWallRetract = 0f;
+            _currentWallTuckAngle = 0f;
+            _isWallBlockingAds = false;
             return;
         }
 
         WeaponDataSO equippedWeapon = CurrentEquippedWeaponData;
         Transform muzzlePoint = _playerAnimComponent != null ? _playerAnimComponent.CurrentMuzzlePoint : null;
-        float targetRetract = 0f;
-        Vector3 retractAxis = aimPitchTarget.forward;
+        float targetTuckAngle = 0f;
+        bool wallBlockingAds = false;
 
         if (enableWallRetract
             && equippedWeapon != null
@@ -209,10 +206,11 @@ public class PlayerController : PropControllerBase
             Vector3 restMuzzlePos = muzzlePoint.position;
             float radius = Mathf.Max(0.01f, wallRetractCheckRadius);
             float clearance = Mathf.Max(0f, wallRetractClearance);
-            float maxRetract = Mathf.Max(0f, wallRetractMaxDistance);
+            float maxTuckAngle = Mathf.Clamp(wallTuckMaxAngle, 0f, MaxCombinedUpPitch);
 
             Vector3 castOrigin;
             Vector3 castDir;
+            Vector3 upAxis;
             float barrelLength;
 
             Transform adsAnchor = _playerAnimComponent.CurrentAdsCameraAnchor;
@@ -222,10 +220,11 @@ public class PlayerController : PropControllerBase
                 && _fpsAdsController.FpsAdsCamera != null
                 && adsAnchor != null)
             {
+                Quaternion adsRot = _fpsAdsController.FpsAdsCamera.State.GetFinalOrientation();
                 castOrigin = GetCameraTargetPosition();
-                castDir = _fpsAdsController.FpsAdsCamera.State.GetFinalOrientation() * Vector3.forward;
+                castDir = adsRot * Vector3.forward;
+                upAxis = adsRot * Vector3.up;
                 barrelLength = Vector3.Distance(adsAnchor.position, restMuzzlePos);
-                retractAxis = castDir;
             }
             else
             {
@@ -246,15 +245,15 @@ public class PlayerController : PropControllerBase
                         lateralDist,
                         wallRetractLayerMask,
                         QueryTriggerInteraction.Ignore);
-                    lateralBlocked = TryFindClosestWallDistance(lateralHits, out _);
+                    lateralBlocked = TryFindClosestWallHit(lateralHits, out _);
                 }
 
                 if (!lateralBlocked && forwardLength > 0.001f)
                 {
                     castOrigin = alignedStart;
                     castDir = aimPitchTarget.forward;
+                    upAxis = aimPitchTarget.up;
                     barrelLength = forwardLength;
-                    retractAxis = castDir;
                 }
                 else
                 {
@@ -263,7 +262,8 @@ public class PlayerController : PropControllerBase
                     barrelLength = pivotToMuzzle.magnitude;
                     castOrigin = restPivotPos;
                     castDir = barrelLength > 0.001f ? pivotToMuzzle / barrelLength : aimPitchTarget.forward;
-                    retractAxis = castDir;
+                    Vector3 orthoUp = Vector3.Cross(castDir, aimPitchTarget.right);
+                    upAxis = orthoUp.sqrMagnitude > 0.0001f ? orthoUp.normalized : aimPitchTarget.up;
                 }
             }
 
@@ -279,7 +279,7 @@ public class PlayerController : PropControllerBase
                     wallRetractLayerMask,
                     QueryTriggerInteraction.Ignore);
 
-                bool hitWall = TryFindClosestWallDistance(sphereHits, out float wallDistance);
+                bool hitWall = TryFindClosestWallHit(sphereHits, out RaycastHit wallHit);
                 if (!hitWall)
                 {
                     int rayHits = Physics.RaycastNonAlloc(
@@ -289,31 +289,67 @@ public class PlayerController : PropControllerBase
                         checkDistance,
                         wallRetractLayerMask,
                         QueryTriggerInteraction.Ignore);
-                    hitWall = TryFindClosestWallDistance(rayHits, out wallDistance);
+                    hitWall = TryFindClosestWallHit(rayHits, out wallHit);
                 }
 
                 if (hitWall)
                 {
-                    float clampedMax = Mathf.Min(barrelLength, maxRetract);
-                    targetRetract = Mathf.Clamp(checkDistance - wallDistance, 0f, clampedMax);
+                    float wallDistance = wallHit.distance;
+                    float adsDistanceLimit = IsAdsActive ? barrelLength : checkDistance;
+                    wallBlockingAds = wallDistance < adsDistanceLimit;
+
+                    Vector3 hitNormal = wallHit.normal.sqrMagnitude > 0.0001f
+                        ? wallHit.normal.normalized
+                        : -castDir;
+                    float a = Vector3.Dot(castDir, -hitNormal);
+                    float b = Vector3.Dot(upAxis, -hitNormal);
+
+                    // 벽·바닥·오르막면(b <= 0)에서는 충돌면 법선 기준 최소 상향 회전각을 계산해 관통을 차단한다.
+                    if (a > 0.001f && b <= 0.01f)
+                    {
+                        float dPerp = wallDistance > 0f
+                            ? Mathf.Max(0f, Vector3.Dot(wallHit.point - castOrigin, -hitNormal))
+                            : 0f;
+                        float dAvail = Mathf.Max(0f, dPerp - clearance);
+                        float r = Mathf.Sqrt(a * a + b * b);
+                        float ratio = Mathf.Clamp(dAvail / (barrelLength * r), -1f, 1f);
+                        float phi = Mathf.Atan2(b, a);
+                        float requiredDeg = (Mathf.Acos(ratio) + phi) * Mathf.Rad2Deg;
+                        float maxSafeTuck = Mathf.Max(0f, CurrentAimPitch + MaxCombinedUpPitch);
+                        targetTuckAngle = Mathf.Clamp(requiredDeg, 0f, Mathf.Min(maxTuckAngle, maxSafeTuck));
+                    }
                 }
             }
         }
 
-        float dt = Time.deltaTime;
-        if (dt > 0f)
+        _isWallBlockingAds = wallBlockingAds;
+        if (IsOwner && _isWallBlockingAds && IsAdsActive)
         {
-            float lerpT = 1f - Mathf.Exp(-wallRetractSpeed * dt);
-            _currentWallRetract = Mathf.Lerp(_currentWallRetract, targetRetract, lerpT);
-            if (targetRetract <= 0f && _currentWallRetract < 0.0005f)
+            _fpsAdsController?.ExitAds();
+        }
+
+        // 벽·바닥에 가까워질 때는 즉각 클램프하고, 멀어질 때만 부드럽게 복귀한다.
+        if (targetTuckAngle >= _currentWallTuckAngle)
+        {
+            _currentWallTuckAngle = targetTuckAngle;
+        }
+        else
+        {
+            float dt = Time.deltaTime;
+            if (dt > 0f)
             {
-                _currentWallRetract = 0f;
+                float lerpT = 1f - Mathf.Exp(-wallRetractSpeed * dt);
+                _currentWallTuckAngle = Mathf.Lerp(_currentWallTuckAngle, targetTuckAngle, lerpT);
+                if (targetTuckAngle <= 0f && _currentWallTuckAngle < 0.05f)
+                {
+                    _currentWallTuckAngle = 0f;
+                }
             }
         }
 
-        if (_currentWallRetract > 0f)
+        if (_currentWallTuckAngle > 0f)
         {
-            aimPitchTarget.position -= retractAxis * _currentWallRetract;
+            aimPitchTarget.localRotation *= Quaternion.Euler(-_currentWallTuckAngle, 0f, 0f);
         }
     }
 
@@ -596,7 +632,8 @@ public class PlayerController : PropControllerBase
         _moveInput = Vector2.zero;
         _jumpRequested = false;
         _isAimHeld = false;
-        _currentWallRetract = 0f;
+        _currentWallTuckAngle = 0f;
+        _isWallBlockingAds = false;
         _weaponController?.CancelCombatActions();
         _cameraFeedback?.ResetFeedback();
         if (IsOwner)
@@ -611,7 +648,8 @@ public class PlayerController : PropControllerBase
         _moveInput = Vector2.zero;
         _jumpRequested = false;
         _isAimHeld = false;
-        _currentWallRetract = 0f;
+        _currentWallTuckAngle = 0f;
+        _isWallBlockingAds = false;
         _weaponController?.CancelCombatActions();
         _cameraFeedback?.ResetFeedback();
 
@@ -681,6 +719,15 @@ public class PlayerController : PropControllerBase
         }
 
         _cameraFeedback?.ApplyWeaponFeedback(weaponData);
+    }
+
+    /// <summary>로컬 소유자 카메라(TPS 및 1인칭 ADS)에 마우스 입력·총기 반동과 독립적으로 합산되는 폭발 진동을 적용한다.</summary>
+    public void ApplyExplosionCameraShake(float intensity, float duration)
+    {
+        if (!IsOwner || intensity <= 0f || duration <= 0f) return;
+
+        _cameraFeedback?.ApplyExplosionShake(intensity, duration);
+        _fpsAdsController?.ApplyExplosionShake(intensity, duration);
     }
 
     /// <summary>조준 및 히트스캔 발사의 기준이 되는 월드 원점을 반환한다.</summary>
@@ -1071,20 +1118,20 @@ public class PlayerController : PropControllerBase
         if (_propAnim != null && _propAnim.IsSwappingWeapon) return false;
         if (_playerAnimComponent != null && _playerAnimComponent.IsReloadAnimationActive) return false;
 
-        if (enableWallRetract)
+        if (enableWallRetract && _isWallBlockingAds)
         {
-            float retractLimit = IsAdsActive ? adsExitWallRetractThreshold : adsEnterWallRetractThreshold;
-            if (_currentWallRetract > retractLimit) return false;
+            return false;
         }
 
         return true;
     }
 
-    /// <summary><see cref="_aimHits"/> 버퍼에서 본인을 제외한 가장 가까운 벽/지형 충돌 거리를 찾는다.</summary>
-    private bool TryFindClosestWallDistance(int hitCount, out float closestDistance)
+    /// <summary><see cref="_aimHits"/> 버퍼에서 본인을 제외한 가장 가까운 벽/지형 충돌 결과를 찾는다.</summary>
+    private bool TryFindClosestWallHit(int hitCount, out RaycastHit closestHit)
     {
         bool found = false;
-        closestDistance = float.MaxValue;
+        float closestDistance = float.MaxValue;
+        closestHit = default;
 
         for (int i = 0; i < hitCount; i++)
         {
@@ -1095,6 +1142,7 @@ public class PlayerController : PropControllerBase
             if (hit.distance < closestDistance)
             {
                 closestDistance = hit.distance;
+                closestHit = hit;
                 found = true;
             }
         }

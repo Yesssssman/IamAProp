@@ -68,6 +68,21 @@ public class CinemachineWeaponFeedback : CinemachineExtension
     [Min(0f)]
     [SerializeField] private float maxShakeIntensity = 1.5f;
 
+    /// <summary>폭발 진동 기준 강도(1.0)일 때 카메라 로컬 축 위치 진폭 (미터).</summary>
+    [Header("폭발 카메라 진동 설정")]
+    [SerializeField] private Vector3 explosionShakePositionAmplitude = new Vector3(0.08f, 0.09f, 0.06f);
+
+    /// <summary>폭발 진동 기준 강도(1.0)일 때 카메라 로컬 축 회전 진폭 (도 단위: Pitch, Yaw, Roll).</summary>
+    [SerializeField] private Vector3 explosionShakeRotationAmplitude = new Vector3(2.2f, 1.6f, 2.8f);
+
+    /// <summary>폭발 진동 퍼린 노이즈 진동 주파수 (Hz).</summary>
+    [Min(1f)]
+    [SerializeField] private float explosionShakeFrequency = 24f;
+
+    /// <summary>연속 폭발 중첩 시 폭발 진동 최대 강도 상한.</summary>
+    [Min(0f)]
+    [SerializeField] private float maxExplosionShakeIntensity = 1.6f;
+
     /// <summary>같은 카메라에 부착된 오빗 추적 컴포넌트 참조.</summary>
     private CinemachineOrbitalFollow _orbitalFollow;
 
@@ -118,6 +133,18 @@ public class CinemachineWeaponFeedback : CinemachineExtension
 
     /// <summary>현재 펄스의 카메라 로컬 회전 진동 방향 가중치.</summary>
     private Vector3 _shakeRotationDir;
+
+    /// <summary>현재 진행 중인 폭발 진동의 총 지속 시간 (초 단위).</summary>
+    private float _explosionShakeDuration;
+
+    /// <summary>현재 진행 중인 폭발 진동의 남은 시간 (초 단위).</summary>
+    private float _explosionShakeTimeRemaining;
+
+    /// <summary>현재 진행 중인 폭발 진동의 유효 강도.</summary>
+    private float _explosionShakeIntensity;
+
+    /// <summary>폭발 진동 퍼린 노이즈 샘플링 시작 시드.</summary>
+    private float _explosionShakeSeed;
 
     // ***************************************************************
     // Properties
@@ -241,8 +268,26 @@ public class CinemachineWeaponFeedback : CinemachineExtension
         }
     }
 
-    /// <summary>진행 중인 반동 오프셋과 미세 펄스 셰이크 상태를 즉시 초기화한다.</summary>
-    public void ResetFeedback()
+    /// <summary>마우스 입력 및 총기 반동/펄스 셰이크와 독립된 채널로 폭발 카메라 진동을 추가한다.</summary>
+    public void ApplyExplosionShake(float intensity, float duration)
+    {
+        if (intensity <= 0f || duration <= 0f || maxExplosionShakeIntensity <= 0f) return;
+
+        float remainingRatio = _explosionShakeDuration > 0f
+            ? Mathf.Clamp01(_explosionShakeTimeRemaining / _explosionShakeDuration)
+            : 0f;
+        float residualIntensity = _explosionShakeIntensity * remainingRatio * remainingRatio;
+
+        _explosionShakeIntensity = Mathf.Min(
+            Mathf.Max(intensity, residualIntensity + intensity * 0.35f),
+            maxExplosionShakeIntensity);
+        _explosionShakeDuration = Mathf.Max(0.05f, Mathf.Max(_explosionShakeTimeRemaining, duration));
+        _explosionShakeTimeRemaining = _explosionShakeDuration;
+        _explosionShakeSeed = Random.Range(0f, 100f);
+    }
+
+    /// <summary>진행 중인 반동 오프셋과 셰이크 상태를 즉시 초기화한다.</summary>
+    public void ResetFeedback(bool includeExplosionShake = true)
     {
         RestoreInjectedAxes();
         _hasLastBaseVerticalAxis = false;
@@ -253,6 +298,13 @@ public class CinemachineWeaponFeedback : CinemachineExtension
         _activeShakeIntensity = 0f;
         _shakePositionDir = Vector3.zero;
         _shakeRotationDir = Vector3.zero;
+
+        if (includeExplosionShake)
+        {
+            _explosionShakeTimeRemaining = 0f;
+            _explosionShakeDuration = 0f;
+            _explosionShakeIntensity = 0f;
+        }
     }
 
     // ***************************************************************
@@ -379,9 +431,12 @@ public class CinemachineWeaponFeedback : CinemachineExtension
         if (stage != CinemachineCore.Stage.Noise || deltaTime < 0f) return;
 
         bool hasFallbackRecoil = !_isAxisInjected && _orbitalFollow == null && _panTilt == null && _currentRecoilOffset.sqrMagnitude > 0f;
-        bool hasShake = false;
+        bool hasWeaponShake = false;
+        bool hasExplosionShake = false;
         Vector3 shakeLocalPos = Vector3.zero;
         Vector3 shakeEuler = Vector3.zero;
+        Vector3 explosionLocalPos = Vector3.zero;
+        Vector3 explosionEuler = Vector3.zero;
 
         if (_shakeTimeRemaining > 0f && _shakeDuration > 0f && _activeShakeIntensity > 0f)
         {
@@ -407,7 +462,7 @@ public class CinemachineWeaponFeedback : CinemachineExtension
                 Mathf.Clamp(rawRot.y, -maxShakeRotationAmplitude.y, maxShakeRotationAmplitude.y),
                 Mathf.Clamp(rawRot.z, -maxShakeRotationAmplitude.z, maxShakeRotationAmplitude.z));
 
-            hasShake = true;
+            hasWeaponShake = true;
 
             if (_shakeTimeRemaining <= 0f)
             {
@@ -415,20 +470,54 @@ public class CinemachineWeaponFeedback : CinemachineExtension
             }
         }
 
-        if (!hasFallbackRecoil && !hasShake) return;
+        if (_explosionShakeTimeRemaining > 0f && _explosionShakeDuration > 0f && _explosionShakeIntensity > 0f)
+        {
+            if (deltaTime > 0f)
+            {
+                _explosionShakeTimeRemaining = Mathf.Max(0f, _explosionShakeTimeRemaining - deltaTime);
+            }
+
+            float normalizedTime = 1f - (_explosionShakeTimeRemaining / _explosionShakeDuration);
+            float envelope = (1f - normalizedTime) * (1f - normalizedTime);
+            float sampleTime = _explosionShakeSeed + normalizedTime * _explosionShakeDuration * explosionShakeFrequency;
+
+            Vector3 posNoise = new Vector3(
+                Mathf.PerlinNoise(sampleTime, 0.13f) * 2f - 1f,
+                Mathf.PerlinNoise(sampleTime, 1.37f) * 2f - 1f,
+                Mathf.PerlinNoise(sampleTime, 2.71f) * 2f - 1f);
+            Vector3 rotNoise = new Vector3(
+                Mathf.PerlinNoise(sampleTime, 4.19f) * 2f - 1f,
+                Mathf.PerlinNoise(sampleTime, 5.53f) * 2f - 1f,
+                Mathf.PerlinNoise(sampleTime, 6.89f) * 2f - 1f);
+
+            float weight = _explosionShakeIntensity * envelope;
+            explosionLocalPos = Vector3.Scale(posNoise, explosionShakePositionAmplitude) * weight;
+            explosionEuler = Vector3.Scale(rotNoise, explosionShakeRotationAmplitude) * weight;
+            hasExplosionShake = true;
+
+            if (_explosionShakeTimeRemaining <= 0f)
+            {
+                _explosionShakeIntensity = 0f;
+            }
+        }
+
+        if (!hasFallbackRecoil && !hasWeaponShake && !hasExplosionShake) return;
 
         Quaternion recoilRotation = hasFallbackRecoil
             ? Quaternion.Euler(-_currentRecoilOffset.y, _currentRecoilOffset.x, 0f)
             : Quaternion.identity;
-        Quaternion shakeRotation = hasShake
+        Quaternion weaponShakeRotation = hasWeaponShake
             ? Quaternion.Euler(shakeEuler)
             : Quaternion.identity;
+        Quaternion explosionShakeRotation = hasExplosionShake
+            ? Quaternion.Euler(explosionEuler)
+            : Quaternion.identity;
 
-        state.OrientationCorrection = state.OrientationCorrection * recoilRotation * shakeRotation;
+        state.OrientationCorrection = state.OrientationCorrection * recoilRotation * weaponShakeRotation * explosionShakeRotation;
 
-        if (hasShake)
+        if (hasWeaponShake || hasExplosionShake)
         {
-            state.PositionCorrection += state.RawOrientation * shakeLocalPos;
+            state.PositionCorrection += state.RawOrientation * (shakeLocalPos + explosionLocalPos);
         }
     }
 

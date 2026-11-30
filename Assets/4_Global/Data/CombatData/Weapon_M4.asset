@@ -87,9 +87,9 @@ MonoBehaviour:
   shellInsertInterval: 0.55
   shotClip: {fileID: 8300000, guid: d44826b5c59704bab8c38530fe916d45, type: 3}
   reloadClips:
-  - {fileID: 8300000, guid: aece61f4651184bc78afcc002981c9a4, type: 3}
-  - {fileID: 8300000, guid: 91c3f457d7fe349c7b6f9b1c66de2109, type: 3}
-  - {fileID: 8300000, guid: a7ee3098a9ccb48e692b0b5b4ec74efe, type: 3}
+  - {fileID: 8300000, guid: 04f8b95416a6e4d19a724e88c53388cf, type: 3}
+  - {fileID: 8300000, guid: d4bd6930fe5e14be49ca331a56b613eb, type: 3}
+  - {fileID: 8300000, guid: 5cd9762430d4141798369115a5cce6c0, type: 3}
   shotVolume: 1
   reloadVolume: 1
   recoilPitch: 1.1

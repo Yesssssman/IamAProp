@@ -104,6 +104,19 @@ public class NetworkGrenade : NetworkBehaviour
     /// <summary>임시 디버그 폭발 구체의 색상 및 투명도.</summary>
     [SerializeField] private Color debugSphereColor = new Color(1f, 0.35f, 0.1f, 0.35f);
 
+    /// <summary>피격 반경 대비 폭발 카메라 진동이 전달되는 반경 배율.</summary>
+    [Header("폭발 카메라 진동")]
+    [Min(0f)]
+    [SerializeField] private float cameraShakeRadiusMultiplier = 1.5f;
+
+    /// <summary>폭발 중심 거리 0m 기준 최대 카메라 진동 강도.</summary>
+    [Min(0f)]
+    [SerializeField] private float cameraShakeMaxIntensity = 1f;
+
+    /// <summary>폭발 카메라 진동 지속 시간 (초 단위).</summary>
+    [Min(0.05f)]
+    [SerializeField] private float cameraShakeDuration = 0.45f;
+
     /// <summary>수류탄 물리 시뮬레이션용 <see cref="Rigidbody"/> 컴포넌트.</summary>
     private Rigidbody _rb;
 
@@ -387,7 +400,7 @@ public class NetworkGrenade : NetworkBehaviour
             target.TakeDamage(finalDamage, _throwerConnection, in hitInfo);
         }
 
-        OnExplodeClientRpc(explosionPos);
+        OnExplodeClientRpc(explosionPos, safeRadius);
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -409,6 +422,12 @@ public class NetworkGrenade : NetworkBehaviour
 
         Gizmos.color = new Color(debugSphereColor.r, debugSphereColor.g, debugSphereColor.b, 0.8f);
         Gizmos.DrawWireSphere(transform.position, GizmoRadius);
+
+        if (cameraShakeRadiusMultiplier > 0f && cameraShakeMaxIntensity > 0f)
+        {
+            Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.45f);
+            Gizmos.DrawWireSphere(transform.position, explosionRadius * cameraShakeRadiusMultiplier);
+        }
     }
 
     // ***************************************************************
@@ -508,9 +527,9 @@ public class NetworkGrenade : NetworkBehaviour
     // Network RPCs
     // ***************************************************************
 
-    /// <summary>모든 클라이언트에 폭발 연출(VFX/SFX/이벤트 훅 및 디버그 시각화)을 전파한다.</summary>
+    /// <summary>모든 클라이언트에 폭발 연출(VFX/SFX/카메라 진동/이벤트 훅 및 디버그 시각화)을 전파한다.</summary>
     [ObserversRpc]
-    private void OnExplodeClientRpc(Vector3 position)
+    private void OnExplodeClientRpc(Vector3 position, float appliedExplosionRadius)
     {
         HideVisuals();
 
@@ -525,12 +544,30 @@ public class NetworkGrenade : NetworkBehaviour
             AudioSource.PlayClipAtPoint(explosionSfx, position, explosionSfxVolume);
         }
 
+        float effectiveRadius = appliedExplosionRadius > 0f ? appliedExplosionRadius : explosionRadius;
+        PlayerController localPlayer = PlayerController.LocalPlayer;
+        if (localPlayer != null
+            && localPlayer.IsSpawned
+            && localPlayer.IsOwner
+            && cameraShakeRadiusMultiplier > 0f
+            && cameraShakeMaxIntensity > 0f)
+        {
+            float shakeRadius = Mathf.Max(0.1f, effectiveRadius * cameraShakeRadiusMultiplier);
+            float distance = Vector3.Distance(localPlayer.GetCameraTargetPosition(), position);
+            if (distance <= shakeRadius)
+            {
+                float falloff = 1f - Mathf.Clamp01(distance / shakeRadius);
+                float finalIntensity = cameraShakeMaxIntensity * Mathf.Pow(falloff, 1.25f);
+                localPlayer.ApplyExplosionCameraShake(finalIntensity, cameraShakeDuration);
+            }
+        }
+
         InvokeExplodedEvents(position);
 
         if (enableDebugVisualization)
         {
-            Debug.Log($"[NetworkGrenade] 폭발 발생! 위치: {position}, 반경: {explosionRadius:F1}m");
-            SpawnDebugExplosionSphere(position, explosionRadius);
+            Debug.Log($"[NetworkGrenade] 폭발 발생! 위치: {position}, 반경: {effectiveRadius:F1}m");
+            SpawnDebugExplosionSphere(position, effectiveRadius);
         }
     }
 

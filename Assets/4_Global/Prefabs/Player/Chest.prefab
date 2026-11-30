@@ -980,8 +980,8 @@ MonoBehaviour:
   propData: {fileID: 11400000, guid: a676f595333c644d0bfea245360ecd03, type: 2}
   _groundCheck: {fileID: 7186225075186914224}
   aimPitchTarget: {fileID: 6858098751255699325}
-  minAimPitch: -20
-  maxAimPitch: 70
+  minAimPitch: -60
+  maxAimPitch: 60
   aimPitchLerpSpeed: 20
   gunDeathForce: 20
   meleeDeathForce: 15
@@ -1002,10 +1002,8 @@ MonoBehaviour:
     m_Bits: 265
   wallRetractCheckRadius: 0.04
   wallRetractClearance: 0.08
-  wallRetractMaxDistance: 0.65
+  wallTuckMaxAngle: 85
   wallRetractSpeed: 18
-  adsEnterWallRetractThreshold: 0.05
-  adsExitWallRetractThreshold: 0.12
 --- !u!114 &7493107775755073766
 MonoBehaviour:
   m_ObjectHideFlags: 0

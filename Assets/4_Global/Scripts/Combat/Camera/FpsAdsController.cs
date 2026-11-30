@@ -413,8 +413,8 @@ public class FpsAdsController : MonoBehaviour
         {
             _tpsWeaponFeedback = tpsCamera.GetComponent<CinemachineWeaponFeedback>();
         }
-        _tpsWeaponFeedback?.ResetFeedback();
-        _fpsWeaponFeedback?.ResetFeedback();
+        _tpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
+        _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
         _targetWeaponKickZ = 0f;
         _currentWeaponKickZ = 0f;
 
@@ -501,7 +501,7 @@ public class FpsAdsController : MonoBehaviour
     {
         if (!_isAdsActive) return;
 
-        _fpsWeaponFeedback?.ResetFeedback();
+        _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
         _targetWeaponKickZ = 0f;
         _currentWeaponKickZ = 0f;
 
@@ -599,6 +599,12 @@ public class FpsAdsController : MonoBehaviour
         }
     }
 
+    /// <summary>1인칭 정조준 카메라에 총기 반동과 독립적으로 합산되는 폭발 진동을 적용한다.</summary>
+    public void ApplyExplosionShake(float intensity, float duration)
+    {
+        _fpsWeaponFeedback?.ApplyExplosionShake(intensity, duration);
+    }
+
     // ***************************************************************
     // Event Handlers
     // ***************************************************************
@@ -670,9 +676,8 @@ public class FpsAdsController : MonoBehaviour
         Quaternion rotDelta = targetRot * Quaternion.Inverse(anchorWorldRot);
         Quaternion alignedPivotRot = rotDelta * originalPivotRot;
         Vector3 rotatedAnchorOffset = rotDelta * (anchorWorldPos - originalPivotPos);
-        float totalPullbackZ = _currentWeaponKickZ + _localPlayer.CurrentWallRetractDistance;
-        Vector3 pullbackOffset = totalPullbackZ > 0f
-            ? (targetRot * Vector3.forward) * (totalPullbackZ * alignWeight)
+        Vector3 pullbackOffset = _currentWeaponKickZ > 0f
+            ? (targetRot * Vector3.forward) * (_currentWeaponKickZ * alignWeight)
             : Vector3.zero;
         Vector3 alignedPivotPos = targetPos - rotatedAnchorOffset - pullbackOffset;
 
