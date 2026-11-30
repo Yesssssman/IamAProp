@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 9105480158789067414}
   - component: {fileID: 1452846056373806673}
   - component: {fileID: 8681076210557408410}
+  - component: {fileID: 5220497362638738604}
   m_Layer: 0
   m_Name: DamageDirectionIndicator
   m_TagString: Untagged
@@ -63,8 +64,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DamageDirectionIndicator
   _arc: {fileID: 6195625281232125183}
-  _holdSeconds: 0.12
-  _fadeSeconds: 0.3
+  _animations:
+  - {fileID: 5220497362638738604}
+--- !u!114 &5220497362638738604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 569371565165160911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d0390bd8b8ffd640b34fe25065ff1df, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DG.Tweening.DOTweenAnimation
+  targetIsSelf: 1
+  tweenTargetIsTargetGO: 1
+  delay: 0.12
+  duration: 0.3
+  easeType: 6
+  loopType: 0
+  loops: 1
+  isIndependentUpdate: 1
+  autoKill: 1
+  autoGenerate: 0
+  isActive: 1
+  isValid: 1
+  target: {fileID: 1452846056373806673}
+  animationType: 7
+  targetType: 2
+  forcedTargetType: 2
+  autoPlay: 0
+  endValueFloat: 0
 --- !u!1 &7994432776067072929
 GameObject:
   m_ObjectHideFlags: 0
