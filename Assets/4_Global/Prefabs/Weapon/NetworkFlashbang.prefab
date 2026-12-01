@@ -251,7 +251,7 @@ MonoBehaviour:
   coverObstacleMask:
     serializedVersion: 2
     m_Bits: 265
-  explosionVfxPrefab: {fileID: 0}
+  explosionVfxPrefab: {fileID: 4013220160355352804, guid: b4cb15088cf74304f81c3d91ab67a926, type: 3}
   vfxAutoDestroyTime: 3
   explosionSfx: {fileID: 0}
   throwSfx: {fileID: 0}
@@ -263,6 +263,9 @@ MonoBehaviour:
   enableDebugVisualization: 0
   debugSphereDuration: 0.6
   debugSphereColor: {r: 0.95, g: 0.95, b: 1, a: 0.2}
+  cameraShakeRadiusMultiplier: 1.5
+  cameraShakeMaxIntensity: 1
+  cameraShakeDuration: 0.45
   flashRadius: 15
   flashLookAngle: 70
   minFlashDuration: 1.5
