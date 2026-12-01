@@ -1198,7 +1198,7 @@ public class PlayerWeaponController : NetworkBehaviour
             }
 
             BroadcastFireObserversRpc(fireOrigin, spreadEnd, 0f, anyHitDamageable, weaponId, attackVariant,
-                presetIndex, isAds, tracerEnd, tracerSurfaceNormal);
+                presetIndex, isAds, tracerEnd, tracerSurfaceNormal, !float.IsPositiveInfinity(nearestPelletDistance));
             if (anyHitDamageable)
             {
                 NotifyHitConfirmedTargetRpc(Owner);
@@ -1293,13 +1293,22 @@ public class PlayerWeaponController : NetworkBehaviour
         }
 
         bool hitDamageable = false;
+        Vector3 environmentPoint = hitPoint;
         Vector3 environmentNormal = Vector3.zero;
         if (hasValidHit && hitCollider != null)
         {
             float hitDistance = Vector3.Distance(fireOrigin, hitPoint);
             IDamageable damageable = hitCollider.GetComponentInParent<IDamageable>();
             if (IsFirearm(weaponData) && damageable == null)
+            {
                 environmentNormal = hitNormal;
+                // 구체 캐스트의 접촉 법선은 실제 표면과 다를 수 있으므로 탄흔 위치를 다시 확인한다.
+                if (castRadius > 0f && TryGetImpactSurface(hitCollider, hitPoint, hitNormal, direction, castRadius, out RaycastHit surface))
+                {
+                    environmentPoint = surface.point;
+                    environmentNormal = surface.normal;
+                }
+            }
 
             if (damageable != null && !damageable.IsDead)
             {
@@ -1332,7 +1341,7 @@ public class PlayerWeaponController : NetworkBehaviour
         RecordShotGizmo(fireOrigin, hitPoint, castRadius, hitDamageable);
         Debug.DrawLine(fireOrigin, hitPoint, hitDamageable ? Color.red : Color.yellow, debugRayDuration);
         BroadcastFireObserversRpc(fireOrigin, hitPoint, castRadius, hitDamageable, weaponId, attackVariant,
-            0, isAds, hitPoint, environmentNormal);
+            0, isAds, environmentPoint, environmentNormal, hasValidHit);
 
         if (hitDamageable)
         {
@@ -1487,7 +1496,8 @@ public class PlayerWeaponController : NetworkBehaviour
         byte spreadPresetIndex,
         bool isAds,
         Vector3 tracerEnd,
-        Vector3 environmentNormal)
+        Vector3 environmentNormal,
+        bool hasTracerImpact)
     {
         if (_playerHealth != null && _playerHealth.IsDead) return;
 
@@ -1507,7 +1517,7 @@ public class PlayerWeaponController : NetworkBehaviour
             if (!IsOwner && muzzle != null)
                 effects?.PlayFlash(muzzle);
 
-            effects?.PlayShot(muzzle != null ? muzzle.position : origin, tracerEnd, environmentNormal);
+            effects?.PlayShot(muzzle != null ? muzzle.position : origin, tracerEnd, environmentNormal, hasTracerImpact);
         }
 
         if (!IsServerInitialized)
@@ -1660,6 +1670,21 @@ public class PlayerWeaponController : NetworkBehaviour
     }
 
     /// <summary>비볼록 <see cref="MeshCollider"/>에서도 예외 없이 <paramref name="point"/>에 가장 가까운 표면 좌표를 반환한다.</summary>
+    private static bool TryGetImpactSurface(Collider collider, Vector3 contact, Vector3 contactNormal,
+        Vector3 shotDirection, float castRadius, out RaycastHit surface)
+    {
+        float probeDistance = castRadius + 0.01f;
+        if (contactNormal.sqrMagnitude > 0.01f)
+        {
+            Vector3 outward = contactNormal.normalized;
+            if (collider.Raycast(new Ray(contact + outward * probeDistance, -outward), out surface, probeDistance * 2f))
+                return true;
+        }
+
+        return collider.Raycast(new Ray(contact - shotDirection * probeDistance, shotDirection),
+            out surface, probeDistance * 2f);
+    }
+
     private static Vector3 GetSafeClosestPoint(Collider collider, Vector3 point)
     {
         if (collider is MeshCollider meshCollider && !meshCollider.convex)

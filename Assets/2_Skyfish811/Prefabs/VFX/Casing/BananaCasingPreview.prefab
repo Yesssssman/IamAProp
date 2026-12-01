@@ -1983,8 +1983,6 @@ MonoBehaviour:
   impactMarkPrefab: {fileID: 6659163619710912870, guid: 42818536f73ac2e40bc5f943e1880492, type: 3}
   tracerLength: 0.85
   tracerLifetime: 0.075
-  decalLifetime: 6
-  maxDecals: 8
   previewTarget: {fileID: 5147137476280594977}
   previewRange: 8
 --- !u!4 &1759782032177954569 stripped

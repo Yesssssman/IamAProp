@@ -19,8 +19,6 @@ public sealed class BananaFirePreview : MonoBehaviour
     [SerializeField] private GameObject impactMarkPrefab;
     [SerializeField, Min(0.01f)] private float tracerLength = 0.85f;
     [SerializeField, Min(0.01f)] private float tracerLifetime = 0.075f;
-    [SerializeField, Min(0.1f)] private float decalLifetime = 6f;
-    [SerializeField, Min(1)] private int maxDecals = 8;
 
     [Header("Preview target")]
     [SerializeField] private BoxCollider previewTarget;
@@ -110,18 +108,9 @@ public sealed class BananaFirePreview : MonoBehaviour
     private void PlaceImpactMark(RaycastHit hit)
     {
         while (_decals.Count > 0 && _decals.Peek() == null) _decals.Dequeue();
-        while (_decals.Count >= Mathf.Max(1, maxDecals))
-        {
-            GameObject oldest = _decals.Dequeue();
-            if (oldest == null) continue;
-            oldest.SetActive(false);
-            Destroy(oldest);
-        }
-
         GameObject decal = Instantiate(impactMarkPrefab, hit.point + hit.normal * 0.001f,
             Quaternion.FromToRotation(Vector3.forward, hit.normal), _worldEffects.transform);
         _decals.Enqueue(decal);
-        Destroy(decal, decalLifetime);
     }
 
     private IEnumerator AnimateTracer(LineRenderer line, Ray ray, float distance)

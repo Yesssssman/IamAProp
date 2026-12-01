@@ -10,12 +10,12 @@ public sealed class InGameShotVfx : MonoBehaviour
     [SerializeField] private LineRenderer tracerPrefab;
     [SerializeField, Min(0.01f)] private float tracerLength = 0.85f;
     [SerializeField, Min(0.01f)] private float tracerLifetime = 0.075f;
+    [SerializeField, Min(0.01f)] private float missTracerDistance = 8f;
+    [SerializeField, Min(0.01f)] private float missTracerLifetime = 0.12f;
     [SerializeField] private GameObject impactMarkPrefab;
-    [SerializeField, Min(0.1f)] private float decalLifetime = 6f;
-    [SerializeField, Min(1)] private int maxDecals = 8;
+    [SerializeField, Min(0.001f)] private float decalSurfaceOffset = 0.006f;
 
     private static readonly Dictionary<Scene, InGameShotVfx> ByScene = new();
-    private readonly Queue<GameObject> _decals = new();
     private Scene _scene;
 
     public static InGameShotVfx ForScene(Scene scene, InGameShotVfx prefab)
@@ -39,44 +39,37 @@ public sealed class InGameShotVfx : MonoBehaviour
         Destroy(flash, flashLifetime);
     }
 
-    public void PlayShot(Vector3 origin, Vector3 end, Vector3 impactNormal)
+    public void PlayShot(Vector3 origin, Vector3 end, Vector3 impactNormal, bool hasImpact)
     {
         Vector3 delta = end - origin;
         float distance = delta.magnitude;
         if (tracerPrefab != null && distance > 0.001f)
         {
             LineRenderer line = Instantiate(tracerPrefab, transform);
-            StartCoroutine(AnimateTracer(line, origin, delta / distance, distance));
+            float travelDistance = hasImpact ? distance : Mathf.Min(distance, missTracerDistance);
+            float lifetime = hasImpact ? tracerLifetime : missTracerLifetime;
+            StartCoroutine(AnimateTracer(line, origin, delta / distance, travelDistance, lifetime));
         }
 
         if (impactMarkPrefab == null || impactNormal.sqrMagnitude < 0.01f) return;
 
-        while (_decals.Count > 0 && _decals.Peek() == null) _decals.Dequeue();
-        if (_decals.Count >= Mathf.Max(1, maxDecals))
-        {
-            GameObject oldest = _decals.Dequeue();
-            oldest.SetActive(false);
-            Destroy(oldest);
-        }
-
-        GameObject decal = Instantiate(impactMarkPrefab, end + impactNormal * 0.001f,
-            Quaternion.FromToRotation(Vector3.forward, impactNormal), transform);
-        _decals.Enqueue(decal);
-        Destroy(decal, decalLifetime);
+        Vector3 surfaceNormal = impactNormal.normalized;
+        Instantiate(impactMarkPrefab, end + surfaceNormal * decalSurfaceOffset,
+            Quaternion.FromToRotation(Vector3.forward, surfaceNormal), transform);
     }
 
-    private IEnumerator AnimateTracer(LineRenderer line, Vector3 origin, Vector3 direction, float distance)
+    private IEnumerator AnimateTracer(LineRenderer line, Vector3 origin, Vector3 direction, float distance, float lifetime)
     {
         float startTime = Time.time;
         float elapsed = 0f;
         float initialLength = Mathf.Min(distance, tracerLength);
         while (line != null)
         {
-            float head = Mathf.Lerp(initialLength, distance, elapsed / tracerLifetime);
+            float head = Mathf.Lerp(initialLength, distance, elapsed / lifetime);
             line.SetPosition(0, origin + direction * Mathf.Max(0f, head - tracerLength));
             line.SetPosition(1, origin + direction * head);
             yield return null;
-            if (elapsed >= tracerLifetime) break;
+            if (elapsed >= lifetime) break;
             elapsed = Time.time - startTime;
         }
 
