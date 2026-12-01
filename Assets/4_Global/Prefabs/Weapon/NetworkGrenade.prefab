@@ -219,8 +219,8 @@ MonoBehaviour:
   coverObstacleMask:
     serializedVersion: 2
     m_Bits: 265
-  explosionVfxPrefab: {fileID: 0}
-  vfxAutoDestroyTime: 3
+  explosionVfxPrefab: {fileID: 6847592393045821887, guid: 3780149f224ed44a3af6f61088324e39, type: 3}
+  vfxAutoDestroyTime: 3.5
   explosionSfx: {fileID: 8300000, guid: 4bcdbfb1f863c407fbf18f6d7009cbb4, type: 3}
   throwSfx: {fileID: 0}
   bounceSfx: {fileID: 0}
@@ -228,7 +228,7 @@ MonoBehaviour:
   throwSfxVolume: 1
   bounceSfxVolume: 0.8
   minBounceSoundSpeed: 1.5
-  enableDebugVisualization: 1
+  enableDebugVisualization: 0
   debugSphereDuration: 0.6
   debugSphereColor: {r: 1, g: 0.35, b: 0.1, a: 0.35}
   cameraShakeRadiusMultiplier: 1.5

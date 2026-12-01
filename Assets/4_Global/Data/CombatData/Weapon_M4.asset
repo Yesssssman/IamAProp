@@ -86,6 +86,8 @@ MonoBehaviour:
   shellReloadStartDuration: 0
   shellInsertInterval: 0.55
   shotClip: {fileID: 8300000, guid: d44826b5c59704bab8c38530fe916d45, type: 3}
+  drawClip: {fileID: 0}
+  throwAimClip: {fileID: 0}
   reloadClips:
   - {fileID: 8300000, guid: 04f8b95416a6e4d19a724e88c53388cf, type: 3}
   - {fileID: 8300000, guid: d4bd6930fe5e14be49ca331a56b613eb, type: 3}
@@ -101,7 +103,7 @@ MonoBehaviour:
   shakeIntensity: 0.7
   shakeDuration: 0.05
   adsFovOverride: 0
-  adsAnchorLocalOffset: {x: 0, y: 0.015, z: -0.05}
+  adsAnchorLocalOffset: {x: 0, y: 0.015, z: -0.19}
   adsAnchorLocalRotationOffset: {x: 0, y: 0, z: 0}
   adsKickbackZOverride: 0
   usesScopeOverlay: 0
