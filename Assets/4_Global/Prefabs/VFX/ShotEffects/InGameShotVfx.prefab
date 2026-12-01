@@ -49,6 +49,7 @@ MonoBehaviour:
   tracerPrefab: {fileID: 3719833312943831807, guid: 8f8aade12903a0346b4da4a62034cebe, type: 3}
   tracerLength: 0.85
   tracerLifetime: 0.075
+  missTracerDistance: 8
+  missTracerLifetime: 0.12
   impactMarkPrefab: {fileID: 6659163619710912870, guid: 42818536f73ac2e40bc5f943e1880492, type: 3}
-  decalLifetime: 6
-  maxDecals: 8
+  decalSurfaceOffset: 0.006
