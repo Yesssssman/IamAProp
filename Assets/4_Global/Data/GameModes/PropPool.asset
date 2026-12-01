@@ -15,4 +15,5 @@ MonoBehaviour:
   propPrefabs:
   - {fileID: 8263648830346335679, guid: 25d3a66e4f93a41a4992585ebd96909d, type: 3}
   - {fileID: 4765010759104181973, guid: 1e09e6df4e29140438d59e2c5f39628a, type: 3}
+  - {fileID: 3410557253259359218, guid: 8decbd20f2ba0ff4c887f5c0b981c173, type: 3}
   avoidImmediateRepeat: 0

@@ -2,5 +2,6 @@
 public enum EPropType
 {
     Banana = 0,
-    Chest = 1
+    Chest = 1,
+    Skull = 3
 }
