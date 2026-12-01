@@ -1058,6 +1058,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 034a176965d574344ac91391cd549200, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponController
+  shotVfxPrefab: {fileID: 100100000000000114, guid: 9b2fa8351f3a40f3a0432eddade335df, type: 3}
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: 4765010759104181973}
   _networkObjectCache: {fileID: 4765010759104181973}

@@ -76,6 +76,9 @@ public class PlayerWeaponController : NetworkBehaviour
     [Header("사운드 설정")]
     [SerializeField] private AudioSource weaponAudioSource;
 
+    [Header("Shot effects")]
+    [SerializeField] private InGameShotVfx shotVfxPrefab;
+
     /// <summary>수류탄 스폰 시 벽 관통을 방지하기 위해 검사할 지형/벽 레이어 마스크.</summary>
     [Header("투척무기 설정")]
     [SerializeField] private LayerMask throwSpawnObstacleMask = (1 << 0) | (1 << 3) | (1 << 8); // Default, Ground, Wall
@@ -495,6 +498,8 @@ public class PlayerWeaponController : NetworkBehaviour
             if (weaponData.UsesAmmo)
             {
                 _playerAnim.EmitWeaponCasing();
+                if (IsFirearm(weaponData) && _playerAnim.CurrentMuzzlePoint != null)
+                    InGameShotVfx.ForScene(gameObject.scene, shotVfxPrefab)?.PlayFlash(_playerAnim.CurrentMuzzlePoint);
             }
         }
 
@@ -1077,6 +1082,7 @@ public class PlayerWeaponController : NetworkBehaviour
         bool hasValidHit = false;
         Collider hitCollider = null;
         Vector3 hitPoint = fireOrigin + direction * attackRange;
+        Vector3 hitNormal = Vector3.zero;
 
         // 1단계: 다중 펠릿 무기(샷건)는 5개 고정 탄착군 프리셋을 순환하며 총구에서 다중 Raycast를 일괄 판정한다.
         if (!isMelee && weaponData.IsMultiPellet)
@@ -1093,6 +1099,10 @@ public class PlayerWeaponController : NetworkBehaviour
             }
 
             bool anyHitDamageable = false;
+            float nearestPelletDistance = float.PositiveInfinity;
+            Vector3 spreadEnd = fireOrigin + direction * weaponData.Range;
+            Vector3 tracerEnd = spreadEnd;
+            Vector3 tracerSurfaceNormal = Vector3.zero;
             float spreadMultiplier = isAds ? weaponData.AdsSpreadMultiplier : 1f;
             Vector3 refUp = Mathf.Abs(Vector3.Dot(direction, Vector3.up)) < 0.99f ? Vector3.up : Vector3.right;
             Vector3 basisRight = Vector3.Cross(refUp, direction).normalized;
@@ -1128,6 +1138,13 @@ public class PlayerWeaponController : NetworkBehaviour
                         ? pelletHit.point
                         : GetSafeClosestPoint(pelletHit.collider, fireOrigin);
                     IDamageable damageable = pelletHit.collider.GetComponentInParent<IDamageable>();
+                    // 발사당 하나만 표시하는 궤적에는 가장 가까운 펠릿 충돌을 사용한다.
+                    if (pelletHit.distance < nearestPelletDistance)
+                    {
+                        nearestPelletDistance = pelletHit.distance;
+                        tracerEnd = pelletEnd;
+                        tracerSurfaceNormal = damageable == null ? pelletHit.normal : Vector3.zero;
+                    }
                     if (damageable != null && !damageable.IsDead)
                     {
                         pelletHitTarget = true;
@@ -1180,7 +1197,8 @@ public class PlayerWeaponController : NetworkBehaviour
                 }
             }
 
-            BroadcastFireObserversRpc(fireOrigin, fireOrigin + direction * weaponData.Range, 0f, anyHitDamageable, weaponId, attackVariant, presetIndex, isAds);
+            BroadcastFireObserversRpc(fireOrigin, spreadEnd, 0f, anyHitDamageable, weaponId, attackVariant,
+                presetIndex, isAds, tracerEnd, tracerSurfaceNormal);
             if (anyHitDamageable)
             {
                 NotifyHitConfirmedTargetRpc(Owner);
@@ -1214,6 +1232,7 @@ public class PlayerWeaponController : NetworkBehaviour
                 if (candidate == null && distSqr > 0.0001f && Vector3.Dot(toCandidate, direction) <= 0f) continue;
                 if (distSqr >= closestOverlapDistSqr) continue;
 
+                Vector3 overlapNormal = Vector3.zero;
                 if (distSqr > 0.0001f)
                 {
                     float dist = Mathf.Sqrt(distSqr);
@@ -1225,17 +1244,19 @@ public class PlayerWeaponController : NetworkBehaviour
                         hitLayerMask,
                         QueryTriggerInteraction.Ignore);
 
-                    if (TryFindClosestNonSelfHit(losHits, out RaycastHit losHit)
-                        && losHit.collider != col
-                        && (candidate == null || losHit.collider.GetComponentInParent<IDamageable>() != candidate))
+                    if (TryFindClosestNonSelfHit(losHits, out RaycastHit losHit))
                     {
-                        continue;
+                        if (losHit.collider == col)
+                            overlapNormal = losHit.normal;
+                        else if (candidate == null || losHit.collider.GetComponentInParent<IDamageable>() != candidate)
+                            continue;
                     }
                 }
 
                 closestOverlapDistSqr = distSqr;
                 hitCollider = col;
                 hitPoint = closestPt;
+                hitNormal = overlapNormal;
                 hasValidHit = true;
             }
         }
@@ -1264,6 +1285,7 @@ public class PlayerWeaponController : NetworkBehaviour
             {
                 hasValidHit = true;
                 hitCollider = closestHit.collider;
+                hitNormal = closestHit.normal;
                 hitPoint = closestHit.point != Vector3.zero
                     ? closestHit.point
                     : GetSafeClosestPoint(closestHit.collider, fireOrigin);
@@ -1271,10 +1293,14 @@ public class PlayerWeaponController : NetworkBehaviour
         }
 
         bool hitDamageable = false;
+        Vector3 environmentNormal = Vector3.zero;
         if (hasValidHit && hitCollider != null)
         {
             float hitDistance = Vector3.Distance(fireOrigin, hitPoint);
             IDamageable damageable = hitCollider.GetComponentInParent<IDamageable>();
+            if (IsFirearm(weaponData) && damageable == null)
+                environmentNormal = hitNormal;
+
             if (damageable != null && !damageable.IsDead)
             {
                 int falloffLevel = 1;
@@ -1305,7 +1331,8 @@ public class PlayerWeaponController : NetworkBehaviour
 
         RecordShotGizmo(fireOrigin, hitPoint, castRadius, hitDamageable);
         Debug.DrawLine(fireOrigin, hitPoint, hitDamageable ? Color.red : Color.yellow, debugRayDuration);
-        BroadcastFireObserversRpc(fireOrigin, hitPoint, castRadius, hitDamageable, weaponId, attackVariant, 0, isAds);
+        BroadcastFireObserversRpc(fireOrigin, hitPoint, castRadius, hitDamageable, weaponId, attackVariant,
+            0, isAds, hitPoint, environmentNormal);
 
         if (hitDamageable)
         {
@@ -1448,7 +1475,7 @@ public class PlayerWeaponController : NetworkBehaviour
         _isServerShellReloading = false;
     }
 
-    /// <summary>클라이언트에 발사 애니메이션, 사격 사운드와 디버그 궤적을 전파한다.</summary>
+    /// <summary>클라이언트에 발사 애니메이션, 사운드와 서버의 사격 결과를 전파한다.</summary>
     [ObserversRpc]
     private void BroadcastFireObserversRpc(
         Vector3 origin,
@@ -1458,7 +1485,9 @@ public class PlayerWeaponController : NetworkBehaviour
         string weaponId,
         byte attackVariant,
         byte spreadPresetIndex,
-        bool isAds)
+        bool isAds,
+        Vector3 tracerEnd,
+        Vector3 environmentNormal)
     {
         if (_playerHealth != null && _playerHealth.IsDead) return;
 
@@ -1468,9 +1497,21 @@ public class PlayerWeaponController : NetworkBehaviour
             PlayShotSound(weaponId);
         }
 
+        WeaponDataSO weaponData = _weaponInventory != null ? _weaponInventory.GetWeaponDataById(weaponId) : null;
+        if (IsClientInitialized && IsFirearm(weaponData))
+        {
+            Transform muzzle = _weaponInventory != null && _weaponInventory.EquippedWeaponId == weaponId
+                ? _playerAnim?.CurrentMuzzlePoint
+                : null;
+            InGameShotVfx effects = InGameShotVfx.ForScene(gameObject.scene, shotVfxPrefab);
+            if (!IsOwner && muzzle != null)
+                effects?.PlayFlash(muzzle);
+
+            effects?.PlayShot(muzzle != null ? muzzle.position : origin, tracerEnd, environmentNormal);
+        }
+
         if (!IsServerInitialized)
         {
-            WeaponDataSO weaponData = _weaponInventory != null ? _weaponInventory.GetWeaponDataById(weaponId) : null;
             if (weaponData != null && weaponData.IsMultiPellet)
             {
                 Vector3 delta = hitPoint - origin;
@@ -1496,6 +1537,12 @@ public class PlayerWeaponController : NetworkBehaviour
                 Debug.DrawLine(origin, hitPoint, hitDamageable ? Color.red : Color.yellow, debugRayDuration);
             }
         }
+    }
+
+    private static bool IsFirearm(WeaponDataSO weaponData)
+    {
+        return weaponData != null && weaponData.UsesAmmo
+            && (weaponData.Category == EWeaponCategory.Primary || weaponData.Category == EWeaponCategory.Secondary);
     }
 
     /// <summary>서버의 권위 탄약 수치를 소유자 클라이언트에 동기화한다.</summary>
