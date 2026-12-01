@@ -663,7 +663,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 034a176965d574344ac91391cd549200, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponController
-  shotVfxPrefab: {fileID: 100100000000000114, guid: 9b2fa8351f3a40f3a0432eddade335df, type: 3}
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: 8263648830346335679}
   _networkObjectCache: {fileID: 8263648830346335679}
@@ -676,6 +675,7 @@ MonoBehaviour:
   maxOriginOffset: 2.5
   logDamageFalloffDebug: 1
   weaponAudioSource: {fileID: 3476453936752349195}
+  shotVfxPrefab: {fileID: 100100000000000114, guid: 9b2fa8351f3a40f3a0432eddade335df, type: 3}
   throwSpawnObstacleMask:
     serializedVersion: 2
     m_Bits: 265
@@ -787,16 +787,16 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3531755143040495288, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: 1887799762016314753, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: -7352318956042156461, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: 5854812135387030150, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: 6971346867748924608, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: 3766965162951553694, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: -5937418074490949512, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: 595948511767141539, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: -8847303420465372779, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
-  - {fileID: 727341118249817755, guid: 6b0f64b824bba50469875d8d08835531, type: 3}
+  - {fileID: 2100000, guid: f6dffce2fe2f04f1e8f9fe2b714ba074, type: 2}
+  - {fileID: 2100000, guid: 13d43776be27d4dab9f36ae5f09bd317, type: 2}
+  - {fileID: 2100000, guid: 0258243ea775f46108a1f6e89f54e57c, type: 2}
+  - {fileID: 2100000, guid: 5c126019ede76452986e94a025c074a6, type: 2}
+  - {fileID: 2100000, guid: 5bf3085c6c0eb4a8b850116d39c0f16a, type: 2}
+  - {fileID: 2100000, guid: d030553bda3344d55ad1412154df8ee0, type: 2}
+  - {fileID: 2100000, guid: 21e9d177fc5b34cc4ab8545d03dc5ca4, type: 2}
+  - {fileID: 2100000, guid: 7843ea14aafd14766984e809de2b0632, type: 2}
+  - {fileID: 2100000, guid: 79b59e9ec3d494e6d86557ed378f8d09, type: 2}
+  - {fileID: 2100000, guid: cdf2f431d4f1a467091c0546ad90193f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

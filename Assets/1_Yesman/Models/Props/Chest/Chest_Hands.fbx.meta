@@ -3,7 +3,12 @@ guid: 0e3cacf20f6c4b549b8a1eafdd3b330e
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smooth ivory white glove.004
+    second: {fileID: 2100000, guid: 0b7b2440310c8447aba5e2d492f32124, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

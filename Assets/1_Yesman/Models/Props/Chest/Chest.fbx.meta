@@ -3,7 +3,42 @@ guid: d81713e13f6b3b348a8d4a3e282d9933
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Keyhole dark baked.003
+    second: {fileID: 2100000, guid: 618dfe3562bba439a84de84fe6fed37e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Reference blue iron baked.003
+    second: {fileID: 2100000, guid: 424f9c57f33be4061a2e492abeb02558, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Reference gold baked.003
+    second: {fileID: 2100000, guid: bb9cf3ea9f90041f18b816f97006afbc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Reference side wood baked.003
+    second: {fileID: 2100000, guid: 451441965240840068be4dbf19fe26b0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Reference warm wood baked.003
+    second: {fileID: 2100000, guid: 29abe885772b24f9d96e3a0ec86e326c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Reference warm wood lighter baked.003
+    second: {fileID: 2100000, guid: e635c102f1ea34f0398d97cb9c431ff2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Soft white shoe.005
+    second: {fileID: 2100000, guid: dc2114e12551f4f668fd143062a5770c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

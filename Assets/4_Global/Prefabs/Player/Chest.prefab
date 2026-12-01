@@ -700,13 +700,13 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -463929952144834450, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-  - {fileID: 4334197126109031987, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-  - {fileID: 6164781908566523161, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-  - {fileID: 3898014505500524606, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-  - {fileID: -8064980847432969385, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-  - {fileID: 1944886843882963998, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-  - {fileID: -1880433973419166226, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+  - {fileID: 2100000, guid: dc2114e12551f4f668fd143062a5770c, type: 2}
+  - {fileID: 2100000, guid: 29abe885772b24f9d96e3a0ec86e326c, type: 2}
+  - {fileID: 2100000, guid: e635c102f1ea34f0398d97cb9c431ff2, type: 2}
+  - {fileID: 2100000, guid: 451441965240840068be4dbf19fe26b0, type: 2}
+  - {fileID: 2100000, guid: 424f9c57f33be4061a2e492abeb02558, type: 2}
+  - {fileID: 2100000, guid: bb9cf3ea9f90041f18b816f97006afbc, type: 2}
+  - {fileID: 2100000, guid: 618dfe3562bba439a84de84fe6fed37e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1058,7 +1058,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 034a176965d574344ac91391cd549200, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponController
-  shotVfxPrefab: {fileID: 100100000000000114, guid: 9b2fa8351f3a40f3a0432eddade335df, type: 3}
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: 4765010759104181973}
   _networkObjectCache: {fileID: 4765010759104181973}
@@ -1071,6 +1070,7 @@ MonoBehaviour:
   maxOriginOffset: 2.5
   logDamageFalloffDebug: 1
   weaponAudioSource: {fileID: 2580881569384789274}
+  shotVfxPrefab: {fileID: 100100000000000114, guid: 9b2fa8351f3a40f3a0432eddade335df, type: 3}
   throwSpawnObstacleMask:
     serializedVersion: 2
     m_Bits: 265

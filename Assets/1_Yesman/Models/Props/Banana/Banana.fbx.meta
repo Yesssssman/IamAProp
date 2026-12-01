@@ -3,7 +3,57 @@ guid: 6b0f64b824bba50469875d8d08835531
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dry brown ends
+    second: {fileID: 2100000, guid: f6dffce2fe2f04f1e8f9fe2b714ba074, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Peel yellow facet 00
+    second: {fileID: 2100000, guid: 13d43776be27d4dab9f36ae5f09bd317, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Peel yellow facet 01
+    second: {fileID: 2100000, guid: 0258243ea775f46108a1f6e89f54e57c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Peel yellow facet 02
+    second: {fileID: 2100000, guid: 5c126019ede76452986e94a025c074a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Peel yellow facet 03
+    second: {fileID: 2100000, guid: 5bf3085c6c0eb4a8b850116d39c0f16a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Peel yellow facet 04
+    second: {fileID: 2100000, guid: d030553bda3344d55ad1412154df8ee0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Peel yellow facet 05
+    second: {fileID: 2100000, guid: 21e9d177fc5b34cc4ab8545d03dc5ca4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Soft white shoe.002
+    second: {fileID: 2100000, guid: cdf2f431d4f1a467091c0546ad90193f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stem light green
+    second: {fileID: 2100000, guid: 79b59e9ec3d494e6d86557ed378f8d09, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stem yellow green
+    second: {fileID: 2100000, guid: 7843ea14aafd14766984e809de2b0632, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
