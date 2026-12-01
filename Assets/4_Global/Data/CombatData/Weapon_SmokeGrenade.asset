@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f442477cb8ae1434884e5bb207e1a747, type: 3}
+  m_Name: Weapon_SmokeGrenade
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDataSO
+  weaponId: grenade_smoke
+  weaponName: Smoke Grenade
+  weaponType: 4
+  slotType: 4
+  category: 3
+  weaponIcon: {fileID: 0}
+  equippedPrefab: {fileID: 8263577236558549773, guid: b7da3a35862e5e9429ed47ee531a79f0, type: 3}
+  worldVisualPrefab: {fileID: 8263577236558549773, guid: b7da3a35862e5e9429ed47ee531a79f0, type: 3}
+  weaponAnimController: {fileID: 0}
+  gripPosition: {x: -0.0186, y: 0.0188, z: 0.0172}
+  gripRotation: {x: 55.14868, y: 308.395, z: 95.07146}
+  gripScale: {x: 0.73, y: 0.73, z: 0.73}
+  shellGripPosition: {x: 0, y: 0, z: 0}
+  shellGripRotation: {x: 0, y: 0, z: 0}
+  shellGripScale: {x: 1, y: 1, z: 1}
+  worldPickupScale: {x: 1.1, y: 1.1, z: 1.1}
+  worldPickupColliders:
+  - center: {x: 0, y: 0.019, z: 0.005}
+    size: {x: 0.12, y: 0.18, z: 0.12}
+    rotation: {x: 0, y: 0, z: 0}
+  usesAimLocomotion: 1
+  handDrawClip: {fileID: 2757853053140014326, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+  handIdleClip: {fileID: 2452309830685414207, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+  handAttackClip: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+  handSecondaryAttackClip: {fileID: 0}
+  handHeavyAttackClip: {fileID: 0}
+  handReloadClip: {fileID: 0}
+  handReloadStartClip: {fileID: 0}
+  handReloadLoopClip: {fileID: 0}
+  handReloadFinishClip: {fileID: 0}
+  handGrenadeAimClip: {fileID: -7088975448824349287, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+  handShotFrames: 17
+  weaponShotFrames: 9
+  handReloadTotalFrames: 0
+  weaponReloadStartFrame: 0
+  weaponReloadTotalFrames: 0
+  handDrawTotalFrames: 0
+  weaponDrawStartFrame: 0
+  weaponDrawTotalFrames: 0
+  damage: 0
+  fireRate: 1
+  isAutomatic: 0
+  range: 20
+  meleeCastRadius: 0
+  heavyAttackDamage: 0
+  heavyAttackCooldown: 0
+  heavyAttackRange: 0
+  shotSphereRadiusOverride: 0
+  damageFalloff:
+    enableDamageFalloff: 1
+    useLinearFalloff: 0
+    level2Distance: 20
+    level3Distance: 40
+    level4Distance: 65
+    level2To3Damage: 0
+    level3To4Damage: 0
+    minDamage: 0
+  pelletsPerShot: 1
+  spreadPresets: []
+  adsSpreadMultiplier: 1
+  usesAmmo: 1
+  maxAmmo: 3
+  maxReserveAmmo: 0
+  reloadTime: 0
+  isShellReload: 0
+  shellReloadStartDuration: 0
+  shellInsertInterval: 0.55
+  shotClip: {fileID: 8300000, guid: ec9660b08af8543d8bb80125e599481b, type: 3}
+  drawClip: {fileID: 8300000, guid: 3031a49dd19f249079fb9c7d809ab3d9, type: 3}
+  throwAimClip: {fileID: 8300000, guid: f4f6e41869a3043b3948fd695fe93cb4, type: 3}
+  reloadClips: []
+  shotVolume: 1
+  reloadVolume: 1
+  recoilPitch: 0
+  recoilYawMin: 0
+  recoilYawMax: 0
+  recoilSnappiness: 20
+  recoilReturnSpeed: 10
+  maxRecoilYaw: 5
+  shakeIntensity: 0
+  shakeDuration: 0.05
+  adsFovOverride: 0
+  adsAnchorLocalOffset: {x: 0, y: 0, z: 0}
+  adsAnchorLocalRotationOffset: {x: 0, y: 0, z: 0}
+  adsKickbackZOverride: 0
+  usesScopeOverlay: 0
+  scopeOverlaySprite: {fileID: 0}
+  scopeSensitivityMultiplier: 1
+  casingPrefab: {fileID: 0}
+  grenadePrefab: {fileID: 1468603540672306801, guid: 69f5b468aae46464a8599c692f589541, type: 3}
+  throwForce: 14
+  throwUpwardBias: 0.25
+  throwRandomTorque: 8
+  grenadeFuseTime: 2
+  explosionRadius: 3.5
+  explosionMinDamage: 0
+  throwSpawnForwardOffset: 0.45
+  throwSpawnRightOffset: 0.15
+  throwSpawnUpOffset: 0.1
