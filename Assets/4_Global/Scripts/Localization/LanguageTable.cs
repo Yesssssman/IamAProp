@@ -118,6 +118,9 @@ namespace Localization
         public const string SETTINGS_MASTER_VOLUME = "settings.master_volume";
         public const string SETTINGS_MUSIC_VOLUME = "settings.music_volume";
         public const string SETTINGS_EFFECT_VOLUME = "settings.effect_volume";
+        public const string SETTINGS_RENDER_MODE = "settings.render_mode";
+        public const string SETTINGS_RENDER_TOON = "settings.render_toon";
+        public const string SETTINGS_RENDER_REALISTIC = "settings.render_realistic";
 
         // ***************************************************************
         // 오류
@@ -215,6 +218,9 @@ namespace Localization
             { SETTINGS_MASTER_VOLUME, new[] { "Master Volume", "전체 볼륨" } },
             { SETTINGS_MUSIC_VOLUME, new[] { "Music Volume", "음악 볼륨" } },
             { SETTINGS_EFFECT_VOLUME, new[] { "Effect Volume", "효과음 볼륨" } },
+            { SETTINGS_RENDER_MODE, new[] { "Render Mode", "렌더링 모드" } },
+            { SETTINGS_RENDER_TOON, new[] { "Toon Mode", "툰 모드" } },
+            { SETTINGS_RENDER_REALISTIC, new[] { "Realistic Mode", "실사화 모드" } },
 
             { ERROR_INVALID_PASSWORD, new[] { "Wrong password.", "비밀번호가 틀렸습니다." } },
             { ERROR_ROOM_FULL, new[] { "The room is full.", "방이 가득 찼습니다." } },

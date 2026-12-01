@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Settings;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -147,6 +149,15 @@ public class FpsAdsController : MonoBehaviour
     /// <summary><see cref="_fpsInputAxisController"/>의 원본 축별 감도 배열.</summary>
     private float[] _baseFpsAxisGains;
 
+    /// <summary><see cref="_tpsInputAxisController"/>의 원본 축별 감도 배열.</summary>
+    private float[] _baseTpsAxisGains;
+
+    /// <summary><see cref="_tpsInputAxisController"/> 각 축이 줌이 아닌 시점 회전 축인지 여부.</summary>
+    private bool[] _tpsAxisIsLook;
+
+    /// <summary>현재 1인칭 정조준에 적용 중인 무기 스코프 감도 배율.</summary>
+    private float _currentScopeSensitivityScale = 1f;
+
     /// <summary><see cref="scopeOverlayImage"/>의 기본 스코프 레티클 스프라이트.</summary>
     private Sprite _defaultScopeSprite;
 
@@ -262,14 +273,18 @@ public class FpsAdsController : MonoBehaviour
     private void OnEnable()
     {
         CinemachineCore.CameraUpdatedEvent.AddListener(HandleCameraUpdated);
+        GameSettings.MouseSensitivityChanged += HandleMouseSensitivityChanged;
+        ApplyTpsSensitivityMultiplier(GameSettings.MouseSensitivityMultiplier);
+        ApplyFpsSensitivityMultiplier(_currentScopeSensitivityScale);
     }
 
     private void OnDisable()
     {
         CinemachineCore.CameraUpdatedEvent.RemoveListener(HandleCameraUpdated);
+        GameSettings.MouseSensitivityChanged -= HandleMouseSensitivityChanged;
         _targetWeaponKickZ = 0f;
         _currentWeaponKickZ = 0f;
-        ApplyFpsSensitivityMultiplier(1f);
+        RestoreAxisGains();
         SetScopeOverlayVisible(false);
         SetHandsHidden(false);
         SetBodyHidden(false);
@@ -325,7 +340,8 @@ public class FpsAdsController : MonoBehaviour
     private void OnDestroy()
     {
         CinemachineCore.CameraUpdatedEvent.RemoveListener(HandleCameraUpdated);
-        ApplyFpsSensitivityMultiplier(1f);
+        GameSettings.MouseSensitivityChanged -= HandleMouseSensitivityChanged;
+        RestoreAxisGains();
         SetScopeOverlayVisible(false);
         SetHandsHidden(false);
         SetBodyHidden(false);
@@ -348,10 +364,33 @@ public class FpsAdsController : MonoBehaviour
     {
         if (cam == null || cam == fpsAdsCamera) return;
 
+        CinemachineInputAxisController nextAxis = cam.GetComponent<CinemachineInputAxisController>();
+        bool isNewAxis = nextAxis != _tpsInputAxisController;
+
+        if (isNewAxis && _tpsInputAxisController != null && _baseTpsAxisGains != null)
+        {
+            ApplyTpsSensitivityMultiplier(1f);
+        }
+
         tpsCamera = cam;
         _tpsOrbitalFollow = tpsCamera.GetComponent<CinemachineOrbitalFollow>();
-        _tpsInputAxisController = tpsCamera.GetComponent<CinemachineInputAxisController>();
+        _tpsInputAxisController = nextAxis;
         _tpsWeaponFeedback = tpsCamera.GetComponent<CinemachineWeaponFeedback>();
+
+        if (isNewAxis && _tpsInputAxisController != null)
+        {
+            var controllers = _tpsInputAxisController.Controllers;
+            _baseTpsAxisGains = new float[controllers.Count];
+            _tpsAxisIsLook = new bool[controllers.Count];
+            for (int i = 0; i < controllers.Count; i++)
+            {
+                _baseTpsAxisGains[i] = controllers[i].Input.Gain;
+                string axisName = controllers[i].Name ?? string.Empty;
+                _tpsAxisIsLook[i] = axisName.IndexOf("Scale", StringComparison.OrdinalIgnoreCase) < 0;
+            }
+        }
+
+        ApplyTpsSensitivityMultiplier(GameSettings.MouseSensitivityMultiplier);
     }
 
     /// <summary>로컬 소유자 플레이어와 몸체 숨김 대상 렌더러를 바인딩한다.</summary>
@@ -764,17 +803,55 @@ public class FpsAdsController : MonoBehaviour
         }
     }
 
-    /// <summary>1인칭 카메라 입력 축 감도에 <paramref name="multiplier"/> 배율을 적용한다.</summary>
-    private void ApplyFpsSensitivityMultiplier(float multiplier)
+    /// <summary>사용자 마우스 감도 설정 변경 시 3인칭과 1인칭 시점 축 감도를 즉시 갱신한다.</summary>
+    private void HandleMouseSensitivityChanged(float sensitivity)
     {
+        ApplyTpsSensitivityMultiplier(GameSettings.MouseSensitivityMultiplier);
+        ApplyFpsSensitivityMultiplier(_currentScopeSensitivityScale);
+    }
+
+    /// <summary>1인칭 카메라 입력 축 감도에 스코프 배율 <paramref name="scopeMultiplier"/>와 사용자 감도 배율을 적용한다.</summary>
+    private void ApplyFpsSensitivityMultiplier(float scopeMultiplier)
+    {
+        _currentScopeSensitivityScale = Mathf.Clamp(scopeMultiplier, 0.05f, 1f);
         if (_fpsInputAxisController == null || _baseFpsAxisGains == null) return;
 
         var controllers = _fpsInputAxisController.Controllers;
         int count = Mathf.Min(controllers.Count, _baseFpsAxisGains.Length);
-        float safeScale = Mathf.Clamp(multiplier, 0.05f, 1f);
+        float totalScale = _currentScopeSensitivityScale * GameSettings.MouseSensitivityMultiplier;
         for (int i = 0; i < count; i++)
         {
-            controllers[i].Input.Gain = _baseFpsAxisGains[i] * safeScale;
+            controllers[i].Input.Gain = _baseFpsAxisGains[i] * totalScale;
+        }
+    }
+
+    /// <summary>3인칭 카메라 시점 회전 축에 <paramref name="multiplier"/> 배율을 적용한다.</summary>
+    private void ApplyTpsSensitivityMultiplier(float multiplier)
+    {
+        if (_tpsInputAxisController == null || _baseTpsAxisGains == null || _tpsAxisIsLook == null) return;
+
+        var controllers = _tpsInputAxisController.Controllers;
+        int count = Mathf.Min(controllers.Count, _baseTpsAxisGains.Length);
+        for (int i = 0; i < count; i++)
+        {
+            if (!_tpsAxisIsLook[i]) continue;
+            controllers[i].Input.Gain = _baseTpsAxisGains[i] * multiplier;
+        }
+    }
+
+    /// <summary>3인칭·1인칭 입력 축의 감도를 초기 원본값으로 복원한다.</summary>
+    private void RestoreAxisGains()
+    {
+        _currentScopeSensitivityScale = 1f;
+        ApplyTpsSensitivityMultiplier(1f);
+
+        if (_fpsInputAxisController == null || _baseFpsAxisGains == null) return;
+
+        var controllers = _fpsInputAxisController.Controllers;
+        int count = Mathf.Min(controllers.Count, _baseFpsAxisGains.Length);
+        for (int i = 0; i < count; i++)
+        {
+            controllers[i].Input.Gain = _baseFpsAxisGains[i];
         }
     }
 }

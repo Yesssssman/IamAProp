@@ -129,7 +129,7 @@ Material:
     - _ScreenSpaceReflectionsContributeTransparent: 1
     - _ShadowSmoothness: 0.03
     - _ShadowThreshold: 0.08
-    - _Smoothness: 0.08
+    - _Smoothness: 0
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SpecularSmoothness: 0.45
@@ -154,7 +154,7 @@ Material:
     - _ZWriteControl: 0
     m_Colors:
     - _BaseColor: {r: 0.76, g: 0.42999998, b: 0.24999997, a: 1}
-    - _Color: {r: 0.76, g: 0.42999998, b: 0.24999997, a: 1}
+    - _Color: {r: 0.76, g: 0.42999992, b: 0.24999994, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColorUI: {r: 1, g: 1, b: 1, a: 1}
     - _HueVariationColor: {r: 1, g: 0.5, b: 0, a: 0.1}

@@ -1,4 +1,6 @@
+using System;
 using FishNet.Object;
+using Settings;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -124,6 +126,12 @@ public class DeathCamController : MonoBehaviour
     /// <summary>포커스 종료 후 <c>관전하기</c> 버튼 UI 표시를 허용할지 여부 (데스매치 등 리스폰 모드는 비활성).</summary>
     private bool _allowSpectateButton = true;
 
+    /// <summary><see cref="_spectateInputAxisController"/>의 원본 축별 감도 배열.</summary>
+    private float[] _baseSpectateAxisGains;
+
+    /// <summary><see cref="_spectateInputAxisController"/> 각 축이 줌이 아닌 시점 회전 축인지 여부.</summary>
+    private bool[] _spectateAxisIsLook;
+
     // ***************************************************************
     // Properties
     // ***************************************************************
@@ -166,6 +174,15 @@ public class DeathCamController : MonoBehaviour
 
         if (_spectateInputAxisController != null)
         {
+            var controllers = _spectateInputAxisController.Controllers;
+            _baseSpectateAxisGains = new float[controllers.Count];
+            _spectateAxisIsLook = new bool[controllers.Count];
+            for (int i = 0; i < controllers.Count; i++)
+            {
+                _baseSpectateAxisGains[i] = controllers[i].Input.Gain;
+                string axisName = controllers[i].Name ?? string.Empty;
+                _spectateAxisIsLook[i] = axisName.IndexOf("Scale", StringComparison.OrdinalIgnoreCase) < 0;
+            }
             _spectateInputAxisController.enabled = false;
         }
 
@@ -177,6 +194,18 @@ public class DeathCamController : MonoBehaviour
 
         _spectateAnchor = new GameObject("SpectateCameraAnchor").transform;
         _killerLookAtAnchor = new GameObject("KillerLookAtAnchor").transform;
+    }
+
+    private void OnEnable()
+    {
+        GameSettings.MouseSensitivityChanged += HandleMouseSensitivityChanged;
+        ApplySpectateSensitivityMultiplier(GameSettings.MouseSensitivityMultiplier);
+    }
+
+    private void OnDisable()
+    {
+        GameSettings.MouseSensitivityChanged -= HandleMouseSensitivityChanged;
+        ApplySpectateSensitivityMultiplier(1f);
     }
 
     private void Update()
@@ -268,6 +297,8 @@ public class DeathCamController : MonoBehaviour
 
     private void OnDestroy()
     {
+        GameSettings.MouseSensitivityChanged -= HandleMouseSensitivityChanged;
+        ApplySpectateSensitivityMultiplier(1f);
         RestorePlayerComposerScreenPosition();
 
         if (_deathCamUIInstance != null)
@@ -618,5 +649,25 @@ public class DeathCamController : MonoBehaviour
         _spectateTargetTransform = null;
         _spectateTargetHealth = null;
         return false;
+    }
+
+    /// <summary>사용자 마우스 감도 설정 변경 시 관전 카메라 시점 축 감도를 즉시 갱신한다.</summary>
+    private void HandleMouseSensitivityChanged(float sensitivity)
+    {
+        ApplySpectateSensitivityMultiplier(GameSettings.MouseSensitivityMultiplier);
+    }
+
+    /// <summary>관전 카메라 시점 회전 축에 <paramref name="multiplier"/> 배율을 적용한다.</summary>
+    private void ApplySpectateSensitivityMultiplier(float multiplier)
+    {
+        if (_spectateInputAxisController == null || _baseSpectateAxisGains == null || _spectateAxisIsLook == null) return;
+
+        var controllers = _spectateInputAxisController.Controllers;
+        int count = Mathf.Min(controllers.Count, _baseSpectateAxisGains.Length);
+        for (int i = 0; i < count; i++)
+        {
+            if (!_spectateAxisIsLook[i]) continue;
+            controllers[i].Input.Gain = _baseSpectateAxisGains[i] * multiplier;
+        }
     }
 }

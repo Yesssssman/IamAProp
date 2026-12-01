@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Networking;
+using UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -37,8 +38,14 @@ public class MatchResultUI : MonoBehaviour
     /// <summary>일시정지 메뉴를 닫고 전투로 돌아가는 버튼.</summary>
     [SerializeField] private Button resumeButton;
 
+    /// <summary>일시정지 메뉴에서 설정 화면을 여는 버튼.</summary>
+    [SerializeField] private Button settingsButton;
+
     /// <summary>방장 종료 또는 클라이언트 방 나가기 버튼.</summary>
     [SerializeField] private Button leaveMatchButton;
+
+    /// <summary>인게임 설정 화면 인스턴스.</summary>
+    [SerializeField] private SettingsScreen settingsScreen;
 
     /// <summary>로컬 플레이어 행 강조 색상.</summary>
     [Header("색상")]
@@ -59,7 +66,10 @@ public class MatchResultUI : MonoBehaviour
     /// <summary>일시정지 메뉴가 열려 있는지 여부.</summary>
     private bool _isPauseMenuOpen;
 
-    /// <summary>현재 <c>Esc</c> 일시정지 메뉴가 열려 있는지 여부.</summary>
+    /// <summary>일시정지 메뉴에서 설정 화면이 열려 있는지 여부.</summary>
+    private bool _isSettingsOpen;
+
+    /// <summary>현재 <c>Esc</c> 일시정지 메뉴(또는 설정 화면)가 열려 있는지 여부.</summary>
     public static bool IsPauseMenuOpen { get; private set; }
 
     // ***************************************************************
@@ -75,6 +85,11 @@ public class MatchResultUI : MonoBehaviour
 
         if (resultRoot != null) resultRoot.SetActive(false);
         if (pauseMenuRoot != null) pauseMenuRoot.SetActive(false);
+        if (settingsScreen != null)
+        {
+            settingsScreen.gameObject.SetActive(false);
+            settingsScreen.BackRequested += HandleSettingsBackRequested;
+        }
 
         if (returnToRoomButton != null)
         {
@@ -86,9 +101,22 @@ public class MatchResultUI : MonoBehaviour
             resumeButton.onClick.AddListener(HandleResumeClicked);
         }
 
+        if (settingsButton != null)
+        {
+            settingsButton.onClick.AddListener(HandleSettingsClicked);
+        }
+
         if (leaveMatchButton != null)
         {
             leaveMatchButton.onClick.AddListener(HandleLeaveMatchClicked);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (settingsScreen != null)
+        {
+            settingsScreen.BackRequested -= HandleSettingsBackRequested;
         }
     }
 
@@ -101,6 +129,11 @@ public class MatchResultUI : MonoBehaviour
     {
         IsPauseMenuOpen = false;
         _isPauseMenuOpen = false;
+        _isSettingsOpen = false;
+        if (settingsScreen != null)
+        {
+            settingsScreen.gameObject.SetActive(false);
+        }
         UnbindMatchManager();
     }
 
@@ -113,12 +146,19 @@ public class MatchResultUI : MonoBehaviour
 
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            bool canTogglePause = _matchManager == null
-                || !_matchManager.IsMatchNetworkActive
-                || _matchManager.State is MatchState.WaitingForPlayers or MatchState.Countdown or MatchState.InProgress;
-            if (canTogglePause)
+            if (_isSettingsOpen)
             {
-                SetPauseMenuOpen(!_isPauseMenuOpen);
+                HandleSettingsBackRequested();
+            }
+            else
+            {
+                bool canTogglePause = _matchManager == null
+                    || !_matchManager.IsMatchNetworkActive
+                    || _matchManager.State is MatchState.WaitingForPlayers or MatchState.Countdown or MatchState.InProgress;
+                if (canTogglePause)
+                {
+                    SetPauseMenuOpen(!_isPauseMenuOpen);
+                }
             }
         }
 
@@ -168,6 +208,35 @@ public class MatchResultUI : MonoBehaviour
     private void HandleResumeClicked()
     {
         SetPauseMenuOpen(false);
+    }
+
+    /// <summary>일시정지 메뉴의 설정 버튼 클릭 시 설정 화면으로 전환한다.</summary>
+    private void HandleSettingsClicked()
+    {
+        if (settingsScreen == null) return;
+
+        _isSettingsOpen = true;
+        if (pauseMenuRoot != null)
+        {
+            pauseMenuRoot.SetActive(false);
+        }
+
+        settingsScreen.gameObject.SetActive(true);
+    }
+
+    /// <summary>설정 화면에서 뒤로가기 또는 <c>Esc</c> 입력 시 일시정지 메뉴로 복귀한다.</summary>
+    private void HandleSettingsBackRequested()
+    {
+        _isSettingsOpen = false;
+        if (settingsScreen != null)
+        {
+            settingsScreen.gameObject.SetActive(false);
+        }
+
+        if (_isPauseMenuOpen && pauseMenuRoot != null)
+        {
+            pauseMenuRoot.SetActive(true);
+        }
     }
 
     /// <summary>중도 나가기 버튼 클릭 시 안전 종료 시퀀스를 실행한다.</summary>
@@ -284,6 +353,15 @@ public class MatchResultUI : MonoBehaviour
     {
         _isPauseMenuOpen = open;
         IsPauseMenuOpen = open;
+        if (!open)
+        {
+            _isSettingsOpen = false;
+            if (settingsScreen != null)
+            {
+                settingsScreen.gameObject.SetActive(false);
+            }
+        }
+
         if (pauseMenuRoot != null)
         {
             pauseMenuRoot.SetActive(open);

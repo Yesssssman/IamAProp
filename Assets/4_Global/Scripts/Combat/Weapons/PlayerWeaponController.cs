@@ -1361,7 +1361,14 @@ public class PlayerWeaponController : NetworkBehaviour
         if (!IsFiniteVector(aimDirection)) return;
 
         WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
-        if (weaponData == null || !weaponData.IsThrowable || weaponData.GrenadePrefab == null) return;
+        if (weaponData == null || !weaponData.IsThrowable) return;
+        if (weaponData.GrenadePrefab == null)
+        {
+            Debug.LogError($"[PlayerWeaponController] {weaponData.name}({weaponData.WeaponId})의 GrenadePrefab이 비어 있어 투척할 수 없습니다.");
+            WeaponSlotState currentThrowable = _weaponInventory.GetThrowableState(weaponId);
+            SyncAmmoTargetRpc(Owner, EWeaponSlotType.Throwable, currentThrowable.CurrentAmmo, currentThrowable.ReserveAmmo);
+            return;
+        }
 
         int slotIndex = (int)EWeaponSlotType.Throwable;
         if (slotIndex < 0 || slotIndex >= _serverNextFireTimes.Length) return;
