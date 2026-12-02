@@ -51,6 +51,18 @@ namespace Settings
         // Initialization
         // ***************************************************************
 
+#if UNITY_EDITOR
+        [InitializeOnLoadMethod]
+        private static void InitializeEditorGlobals()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                RenderStyleConfigSO cfg = Resources.Load<RenderStyleConfigSO>(ConfigResourcePath);
+                cfg?.ApplyGlobalToonSettings();
+            };
+        }
+#endif
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {
@@ -95,6 +107,7 @@ namespace Settings
             }
 #endif
 
+            _config.ApplyGlobalToonSettings();
             ApplyMode(GameSettings.RenderMode);
         }
 

@@ -156,8 +156,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EjectedCasing
   lifetime: 3
-  fadeDuration: 0.5
-  fadeMaterial: {fileID: 2100000, guid: 0e999001c4934b14099eb6040c23badf, type: 2}
   ejectSpeedMin: 1.5
   ejectSpeedMax: 2
   ejectSpreadAngle: 11

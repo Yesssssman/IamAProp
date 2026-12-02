@@ -1,6 +1,13 @@
 #ifndef SOFT_TOON_LIGHTING_INCLUDED
 #define SOFT_TOON_LIGHTING_INCLUDED
 
+// RenderStyleConfigSO에서 Shader.SetGlobal*로 주입하는 전역 툰 음영 파라미터.
+float _GlobalToonOverride;
+float4 _GlobalToonShadowColor;
+float _GlobalToonShadowThreshold;
+float _GlobalToonShadowSmoothness;
+float _GlobalToonAmbientStrength;
+
 // 젤다(BotW)풍 3단 셀 셰이딩 + 선명한 림 라이트/스페큘러 계산 함수.
 float3 ComputeSoftToonCore(
     float3 baseColor,
@@ -18,6 +25,16 @@ float3 ComputeSoftToonCore(
     float4 specularColor,
     float specularSmoothness)
 {
+#if !defined(SHADERGRAPH_PREVIEW)
+    if (_GlobalToonOverride > 0.5)
+    {
+        shadowColor = _GlobalToonShadowColor.rgb;
+        shadowThreshold = _GlobalToonShadowThreshold;
+        shadowSmoothness = _GlobalToonShadowSmoothness;
+        ambientStrength = _GlobalToonAmbientStrength;
+    }
+#endif
+
     float3 n = normalize(normalWS);
     float3 v = normalize(viewDirWS);
     float halfSmooth = max(shadowSmoothness * 0.5, 0.002);
@@ -37,11 +54,12 @@ float3 ComputeSoftToonCore(
     float3 ambient = SampleSH(n) * ambientStrength;
 #endif
 
-    // 드리워지는 그림자 경계도 툰 느낌으로 선명하게 정돈
-    float toonShadowAtten = smoothstep(0.25, 0.55, mainAtten);
+    // 드리워지는 그림자 경계 툰화 (태양과 거의 평행한 그레이징/역광 면의 섀도우맵 톱니 방지)
+    float ndotl = dot(n, mainDir);
+    float castShadowGate = smoothstep(-0.05, 0.12, ndotl);
+    float toonShadowAtten = lerp(1.0, smoothstep(0.35, 0.55, mainAtten), castShadowGate);
 
     // 3단 셀 명암: 그림자 -> 중간톤 밴드 -> 밝은 햇빛면
-    float ndotl = dot(n, mainDir);
     float rawLit = smoothstep(shadowThreshold - halfSmooth, shadowThreshold + halfSmooth, ndotl) * toonShadowAtten;
     float midThreshold = shadowThreshold + 0.35;
     float highlightBand = smoothstep(midThreshold - halfSmooth, midThreshold + halfSmooth, ndotl) * toonShadowAtten;

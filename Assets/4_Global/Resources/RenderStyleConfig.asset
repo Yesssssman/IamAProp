@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Settings.RenderStyleConfigSO
   toonShader: {fileID: -6465566751694194690, guid: c3ec5eef98262400aa69036906185698, type: 3}
   realisticShader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  useGlobalToonSettings: 1
+  globalShadowColor: {r: 0.698, g: 0.667, b: 0.796, a: 1}
+  globalShadowThreshold: 0.02
+  globalShadowSmoothness: 0.03
+  globalAmbientStrength: 0.45
   materials:
   - material: {fileID: 2100000, guid: a6d83901c06a1e24bafc09cad2a8ac8c, type: 2}
     isTransparent: 0

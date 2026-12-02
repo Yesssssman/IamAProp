@@ -23,10 +23,11 @@ public class FpsAdsController : MonoBehaviour
     // Types
     // ***************************************************************
 
-    /// <summary>로컬 몸체 숨김 복원용 렌더러와 원본 그림자 캐스팅 모드 쌍.</summary>
+    /// <summary>로컬 몸체 및 1인칭 뷰모델 숨김·그림자 복원용 렌더러 원본 상태 기록.</summary>
     private struct BodyRendererRecord
     {
         public Renderer Renderer;
+        public bool OriginalEnabled;
         public ShadowCastingMode OriginalShadowMode;
     }
 
@@ -146,6 +147,9 @@ public class FpsAdsController : MonoBehaviour
     /// <summary>스코프 정조준 중 숨겨진 1인칭 손·무기 렌더러 목록.</summary>
     private readonly List<BodyRendererRecord> _handsRenderers = new(16);
 
+    /// <summary>1인칭 정조준 중 자체 그림자 투사를 꺼둔 손·무기 렌더러 목록.</summary>
+    private readonly List<BodyRendererRecord> _viewmodelShadowRenderers = new(16);
+
     /// <summary><see cref="_fpsInputAxisController"/>의 원본 축별 감도 배열.</summary>
     private float[] _baseFpsAxisGains;
 
@@ -164,11 +168,14 @@ public class FpsAdsController : MonoBehaviour
     /// <summary>현재 1인칭 정조준 모드가 활성화되어 있는지 여부.</summary>
     private bool _isAdsActive;
 
-    /// <summary>로컬 몸체 렌더러가 현재 <see cref="ShadowCastingMode.ShadowsOnly"/>로 숨겨져 있는지 여부.</summary>
+    /// <summary>로컬 몸체 렌더러가 현재 비활성화되어 숨겨져 있는지 여부.</summary>
     private bool _isBodyHidden;
 
     /// <summary>스코프 정조준 중 손·무기 렌더러가 숨겨져 있는지 여부.</summary>
     private bool _isHandsHidden;
+
+    /// <summary>1인칭 정조준 중 손·무기 자체 그림자 투사가 꺼져 있는지 여부.</summary>
+    private bool _isViewmodelShadowsSuppressed;
 
     /// <summary>현재 스코프 UI 오버레이가 표시 중인지 여부.</summary>
     private bool _isScopeOverlayActive;
@@ -286,6 +293,7 @@ public class FpsAdsController : MonoBehaviour
         _currentWeaponKickZ = 0f;
         RestoreAxisGains();
         SetScopeOverlayVisible(false);
+        SetViewmodelShadowsSuppressed(false);
         SetHandsHidden(false);
         SetBodyHidden(false);
     }
@@ -343,10 +351,12 @@ public class FpsAdsController : MonoBehaviour
         GameSettings.MouseSensitivityChanged -= HandleMouseSensitivityChanged;
         RestoreAxisGains();
         SetScopeOverlayVisible(false);
+        SetViewmodelShadowsSuppressed(false);
         SetHandsHidden(false);
         SetBodyHidden(false);
         _bodyRenderers.Clear();
         _handsRenderers.Clear();
+        _viewmodelShadowRenderers.Clear();
 
         if (_fpsEyeAnchor != null)
         {
@@ -396,6 +406,8 @@ public class FpsAdsController : MonoBehaviour
     /// <summary>로컬 소유자 플레이어와 몸체 숨김 대상 렌더러를 바인딩한다.</summary>
     public void BindLocalPlayer(PlayerController localPlayer, CinemachineCamera activeTpsCamera)
     {
+        SetViewmodelShadowsSuppressed(false);
+        SetHandsHidden(false);
         SetBodyHidden(false);
         _bodyRenderers.Clear();
 
@@ -423,6 +435,7 @@ public class FpsAdsController : MonoBehaviour
                 _bodyRenderers.Add(new BodyRendererRecord
                 {
                     Renderer = r,
+                    OriginalEnabled = r.enabled,
                     OriginalShadowMode = r.shadowCastingMode
                 });
             }
@@ -618,6 +631,7 @@ public class FpsAdsController : MonoBehaviour
         _currentWeaponKickZ = 0f;
         ApplyFpsSensitivityMultiplier(1f);
         SetScopeOverlayVisible(false);
+        SetViewmodelShadowsSuppressed(false);
         SetHandsHidden(false);
         SetBodyHidden(false);
     }
@@ -656,6 +670,7 @@ public class FpsAdsController : MonoBehaviour
         if (_localPlayer.IsDead || (deathCamController != null && deathCamController.IsDeathCamActive))
         {
             SetScopeOverlayVisible(false);
+            SetViewmodelShadowsSuppressed(false);
             SetHandsHidden(false);
             SetBodyHidden(false);
             return;
@@ -691,6 +706,7 @@ public class FpsAdsController : MonoBehaviour
         }
 
         SetBodyHidden(shouldHideBody);
+        SetViewmodelShadowsSuppressed(shouldHideBody);
         SetHandsHidden(shouldShowScope);
         SetScopeOverlayVisible(shouldShowScope);
 
@@ -736,7 +752,7 @@ public class FpsAdsController : MonoBehaviour
     // Helpers
     // ***************************************************************
 
-    /// <summary>로컬 소유자 몸체 렌더러의 <see cref="ShadowCastingMode"/>를 숨김 또는 원본으로 전환한다.</summary>
+    /// <summary>로컬 소유자 몸체 렌더러를 그림자까지 포함해 숨기거나 원본 활성 상태로 복원한다.</summary>
     private void SetBodyHidden(bool hidden)
     {
         if (_isBodyHidden == hidden) return;
@@ -747,13 +763,52 @@ public class FpsAdsController : MonoBehaviour
             BodyRendererRecord record = _bodyRenderers[i];
             if (record.Renderer == null) continue;
 
-            record.Renderer.shadowCastingMode = hidden
-                ? ShadowCastingMode.ShadowsOnly
-                : record.OriginalShadowMode;
+            record.Renderer.enabled = !hidden && record.OriginalEnabled;
         }
     }
 
-    /// <summary>스코프 정조준 중 1인칭 손·장착 무기 렌더러의 <see cref="ShadowCastingMode"/>를 숨김 또는 원본으로 전환한다.</summary>
+    /// <summary>1인칭 정조준 중 손·장착 무기의 자체 그림자 투사를 끄거나 원본 모드로 복원한다.</summary>
+    private void SetViewmodelShadowsSuppressed(bool suppressed)
+    {
+        if (_isViewmodelShadowsSuppressed == suppressed) return;
+        _isViewmodelShadowsSuppressed = suppressed;
+
+        if (suppressed)
+        {
+            _viewmodelShadowRenderers.Clear();
+            Transform handsRoot = _localPlayerAnim != null && _localPlayerAnim.HandScript != null
+                ? _localPlayerAnim.HandScript.transform
+                : null;
+            if (handsRoot == null) return;
+
+            Renderer[] renderers = handsRoot.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null) continue;
+
+                _viewmodelShadowRenderers.Add(new BodyRendererRecord
+                {
+                    Renderer = r,
+                    OriginalEnabled = r.enabled,
+                    OriginalShadowMode = r.shadowCastingMode
+                });
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            return;
+        }
+
+        for (int i = 0; i < _viewmodelShadowRenderers.Count; i++)
+        {
+            BodyRendererRecord record = _viewmodelShadowRenderers[i];
+            if (record.Renderer == null) continue;
+
+            record.Renderer.shadowCastingMode = record.OriginalShadowMode;
+        }
+        _viewmodelShadowRenderers.Clear();
+    }
+
+    /// <summary>스코프 정조준 중 1인칭 손·장착 무기 렌더러를 숨기거나 원본 활성 상태로 복원한다.</summary>
     private void SetHandsHidden(bool hidden)
     {
         if (_isHandsHidden == hidden) return;
@@ -776,9 +831,10 @@ public class FpsAdsController : MonoBehaviour
                 _handsRenderers.Add(new BodyRendererRecord
                 {
                     Renderer = r,
+                    OriginalEnabled = r.enabled,
                     OriginalShadowMode = r.shadowCastingMode
                 });
-                r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                r.enabled = false;
             }
             return;
         }
@@ -788,7 +844,7 @@ public class FpsAdsController : MonoBehaviour
             BodyRendererRecord record = _handsRenderers[i];
             if (record.Renderer == null) continue;
 
-            record.Renderer.shadowCastingMode = record.OriginalShadowMode;
+            record.Renderer.enabled = record.OriginalEnabled;
         }
         _handsRenderers.Clear();
     }
