@@ -38,8 +38,7 @@ public sealed class DamageGradient : MonoBehaviour
 
         _sequence?.Kill(false);
 
-        _rectTransform.localScale =
-            Vector3.one;
+        _rectTransform.localScale = Vector3.one * _startScale;
 
         SetAlpha(1f);
 
@@ -76,7 +75,7 @@ public sealed class DamageGradient : MonoBehaviour
         _image.color = color;
     }
 
-    private void OnDisable()
+    public void Stop()
     {
         _sequence?.Kill(false);
         _sequence = null;
@@ -84,6 +83,8 @@ public sealed class DamageGradient : MonoBehaviour
         if (_image != null)
             SetAlpha(0f);
     }
+
+    private void OnDisable() => Stop();
 
     [ContextMenu("Test Damage Gradient")]
     private void TestDamageGradient()

@@ -19,6 +19,7 @@ public class UserHudController : MonoBehaviour
     [SerializeField, Min(0)] private int _displayMaxHp = PreviewMaxHp;
     [SerializeField, Min(0.01f)] private float _secondsPerSegment = 0.12f;
     [SerializeField, Min(0f)] private float accelSpeed = 5f;
+    [SerializeField] private bool _decelerateDamage;
 
     private float _maxHp = PreviewMaxHp;
     private float _displayedSegments;
@@ -41,6 +42,18 @@ public class UserHudController : MonoBehaviour
             return;
 
         float deltaTime = Time.unscaledDeltaTime;
+        if (_decelerateDamage && _displayedSegments > _targetSegments)
+        {
+            float before = _displayedSegments;
+            float blend = 1f - Mathf.Exp(-deltaTime / Mathf.Max(0.01f, _secondsPerSegment));
+            _displayedSegments = Mathf.Lerp(before, _targetSegments, blend);
+            if (_displayedSegments - _targetSegments < 0.015f)
+                _displayedSegments = _targetSegments;
+
+            UpdateHealthFill(before);
+            return;
+        }
+
         float segmentsPerSecond = 1f / Mathf.Max(0.01f, _secondsPerSegment);
 
         if (_displayedSegments > _targetSegments)

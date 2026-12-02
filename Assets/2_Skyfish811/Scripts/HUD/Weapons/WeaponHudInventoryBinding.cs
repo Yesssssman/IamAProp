@@ -22,6 +22,10 @@ public sealed class WeaponHudInventoryBinding : MonoBehaviour
     [SerializeField] private WeaponSwitchHudMotion _motion;
     [SerializeField] private Text _weaponName;
     [SerializeField] private Text _ammoCount;
+    [SerializeField] private Text _reserveCount;
+    [SerializeField] private Text _weaponCategory;
+    [SerializeField] private Image _equippedIcon;
+    [SerializeField] private Sprite _unarmedIcon;
     [SerializeField] private Color _emptyAmmoColor = new Color(1f, 0.38f, 0.38f, 1f);
     [SerializeField] private SlotView[] _slots;
     [SerializeField] private IconOverride[] _iconOverrides;
@@ -163,6 +167,24 @@ public sealed class WeaponHudInventoryBinding : MonoBehaviour
     private void DisplayEquipped(EWeaponSlotType slot, WeaponDataSO weapon, bool immediate)
     {
         _weaponName.text = weapon != null ? weapon.WeaponName : "맨손";
+        if (_weaponCategory != null)
+        {
+            _weaponCategory.text = slot switch
+            {
+                EWeaponSlotType.Primary => "주무기",
+                EWeaponSlotType.Secondary => "보조무기",
+                EWeaponSlotType.Melee => "근접 무기",
+                EWeaponSlotType.Throwable => "투척 장비",
+                _ => "장착 무기"
+            };
+        }
+
+        if (_equippedIcon != null)
+        {
+            _equippedIcon.sprite = slot == EWeaponSlotType.Unarmed ? _unarmedIcon : FindIcon(weapon);
+            _equippedIcon.enabled = _equippedIcon.sprite != null;
+        }
+
         _motion.ShowSlot((int)slot, immediate);
         DisplayEquippedAmmo(slot, weapon);
     }
@@ -191,6 +213,13 @@ public sealed class WeaponHudInventoryBinding : MonoBehaviour
         if (_ammoCount == null)
             return;
 
+        if (_reserveCount != null)
+        {
+            bool hasReserve = weapon != null && weapon.UsesAmmo && !weapon.IsThrowable;
+            _reserveCount.gameObject.SetActive(hasReserve);
+            if (hasReserve) _reserveCount.text = $"예비 {reserveAmmo}";
+        }
+
         if (weapon == null)
         {
             _ammoCount.text = string.Empty;
@@ -202,7 +231,7 @@ public sealed class WeaponHudInventoryBinding : MonoBehaviour
         else if (weapon.IsThrowable)
             _ammoCount.text = $"× {currentAmmo}";
         else
-            _ammoCount.text = $"{currentAmmo} / {reserveAmmo}";
+            _ammoCount.text = _reserveCount != null ? currentAmmo.ToString() : $"{currentAmmo} / {reserveAmmo}";
 
         _ammoCount.color = weapon.UsesAmmo && currentAmmo <= 0
             ? _emptyAmmoColor : _ammoColor;

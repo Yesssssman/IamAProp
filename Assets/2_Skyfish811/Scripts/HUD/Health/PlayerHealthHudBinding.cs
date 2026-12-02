@@ -6,12 +6,14 @@
     public sealed class PlayerHealthHudBinding : MonoBehaviour
     {
         [SerializeField] private DamageDirectionIndicator _damageArcPrefab;
+        [SerializeField] private DamageGradient _damageGradient;
 
         private UserHudController _view;
         private PlayerController _player;
         private PlayerHealth _health;
         private readonly List<DamageDirectionIndicator> _damageArcs = new();
         private bool _snapNextPositiveHealth;
+        private float _lastHealth;
 
         private void Awake()
         {
@@ -54,12 +56,17 @@
             _health.OnHealthChanged += HandleHealthChanged;
             _health.OnOwnerHitDirection += HandleHitDirection;
             float currentHp = _health.CurrentHealth;
+            _lastHealth = currentHp;
             _snapNextPositiveHealth = currentHp <= 0f;
             _view.SetHealthImmediate(currentHp, _health.MaxHealth);
         }
 
         private void HandleHealthChanged(float currentHp, float maxHp)
         {
+            if (currentHp < _lastHealth && _damageGradient != null)
+                _damageGradient.Play();
+
+            _lastHealth = currentHp;
             // The first positive value after zero is a spawn or respawn snapshot.
             if (_snapNextPositiveHealth && currentHp > 0f)
                 _view.SetHealthImmediate(currentHp, maxHp);
@@ -114,6 +121,9 @@
                 Destroy(arc.gameObject);
             }
             _damageArcs.Clear();
+
+            if (_damageGradient != null)
+                _damageGradient.Stop();
 
             _health = null;
             _player = null;

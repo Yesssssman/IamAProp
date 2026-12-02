@@ -17,11 +17,14 @@ public sealed class WeaponSwitchHudMotion : MonoBehaviour
     [SerializeField, Min(0f)] private float _markerInset = 6f;
     [SerializeField] private Ease _movementEase = Ease.OutCubic;
     [SerializeField] private Ease _fadeAndTintEase = Ease.OutQuad;
+    [SerializeField] private bool _emphasizeEquippedSlot;
 
     private Color[] _idleColors;
     private RectTransform _detailsRect;
     private Vector2 _detailsRestPosition;
     private Sequence _transition;
+    private RectTransform _transitionIcon;
+    private Vector3 _iconRestScale;
     private int _selectedSlot = -1;
 
     private void Awake()
@@ -75,7 +78,26 @@ public sealed class WeaponSwitchHudMotion : MonoBehaviour
         for (int i = 0; i < _slots.Length; i++)
         {
             Color targetColor = i == _selectedSlot ? _selectedColor : _idleColors[i];
-            _transition.Join(_slots[i].DOColor(targetColor, _duration).SetEase(_fadeAndTintEase));
+            if (_emphasizeEquippedSlot)
+                _slots[i].color = targetColor;
+            else
+                _transition.Join(_slots[i].DOColor(targetColor, _duration).SetEase(_fadeAndTintEase));
+        }
+
+        if (_emphasizeEquippedSlot)
+        {
+            Transform slot = _slots[_selectedSlot].transform;
+            var icon = slot.Find(_selectedSlot == 0 ? "UnarmedIcon" : "WeaponIcon") as RectTransform;
+            if (icon == null || !icon.TryGetComponent(out Image image) || !image.enabled)
+                icon = slot.Find("WeaponName") as RectTransform;
+
+            if (icon != null)
+            {
+                _transitionIcon = icon;
+                _iconRestScale = icon.localScale;
+                icon.localScale = _iconRestScale * 1.09f;
+                _transition.Join(icon.DOScale(_iconRestScale, _duration).SetEase(_movementEase));
+            }
         }
     }
 
@@ -99,6 +121,10 @@ public sealed class WeaponSwitchHudMotion : MonoBehaviour
     {
         _transition?.Kill();
         _transition = null;
+        if (_transitionIcon != null)
+            _transitionIcon.localScale = _iconRestScale;
+
+        _transitionIcon = null;
     }
 
     private void OnDisable()
