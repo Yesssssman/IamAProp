@@ -24,6 +24,10 @@ namespace Settings
         private static readonly int CullId = Shader.PropertyToID("_Cull");
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
         private static readonly int MetallicId = Shader.PropertyToID("_Metallic");
+        private static readonly int MetallicGlossMapId = Shader.PropertyToID("_MetallicGlossMap");
+
+        /// <summary><c>URP/Lit</c>이 <c>_MetallicGlossMap</c>을 읽게 하는 키워드.</summary>
+        private const string MetallicGlossMapKeyword = "_METALLICSPECGLOSSMAP";
 
         // ***************************************************************
         // Fields
@@ -140,6 +144,16 @@ namespace Settings
                 {
                     if (mat.HasProperty(SmoothnessId)) mat.SetFloat(SmoothnessId, entry.realisticSmoothness);
                     if (mat.HasProperty(MetallicId)) mat.SetFloat(MetallicId, 0f);
+
+                    // 런타임 셰이더 교체 시 키워드가 다시 계산되지 않으므로 직접 켠다.
+                    if (mat.HasProperty(MetallicGlossMapId) && mat.GetTexture(MetallicGlossMapId) != null)
+                    {
+                        mat.EnableKeyword(MetallicGlossMapKeyword);
+                    }
+                }
+                else
+                {
+                    mat.DisableKeyword(MetallicGlossMapKeyword);
                 }
 
                 if (mat.HasProperty(SurfaceId)) mat.SetFloat(SurfaceId, entry.isTransparent ? 1f : 0f);

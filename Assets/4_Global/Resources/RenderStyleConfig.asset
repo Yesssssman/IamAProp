@@ -35,57 +35,6 @@ MonoBehaviour:
   - material: {fileID: 2100000, guid: 28f0b13c7e9707746b5e0b3336181560, type: 2}
     isTransparent: 0
     realisticSmoothness: 0.35
-  - material: {fileID: 2100000, guid: f6dffce2fe2f04f1e8f9fe2b714ba074, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 13d43776be27d4dab9f36ae5f09bd317, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 0258243ea775f46108a1f6e89f54e57c, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 5c126019ede76452986e94a025c074a6, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 5bf3085c6c0eb4a8b850116d39c0f16a, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: d030553bda3344d55ad1412154df8ee0, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 21e9d177fc5b34cc4ab8545d03dc5ca4, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: cdf2f431d4f1a467091c0546ad90193f, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 79b59e9ec3d494e6d86557ed378f8d09, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 7843ea14aafd14766984e809de2b0632, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 618dfe3562bba439a84de84fe6fed37e, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 424f9c57f33be4061a2e492abeb02558, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0.35
-  - material: {fileID: 2100000, guid: bb9cf3ea9f90041f18b816f97006afbc, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0.35
-  - material: {fileID: 2100000, guid: 451441965240840068be4dbf19fe26b0, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: 29abe885772b24f9d96e3a0ec86e326c, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: e635c102f1ea34f0398d97cb9c431ff2, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
-  - material: {fileID: 2100000, guid: dc2114e12551f4f668fd143062a5770c, type: 2}
-    isTransparent: 0
-    realisticSmoothness: 0
   - material: {fileID: 2100000, guid: 0b7b2440310c8447aba5e2d492f32124, type: 2}
     isTransparent: 0
     realisticSmoothness: 0
@@ -117,5 +66,14 @@ MonoBehaviour:
     isTransparent: 0
     realisticSmoothness: 0
   - material: {fileID: 2100000, guid: 76a5c01805e5cb24cbc1bb6535f6fec7, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: 8b54023772907fd488488e18fa4f0e5e, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: fddbd5a1cad33e9428b959e48f22b98f, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 1
+  - material: {fileID: 2100000, guid: ae60f0390f403e34e87cd061d66c53f5, type: 2}
     isTransparent: 0
     realisticSmoothness: 0
