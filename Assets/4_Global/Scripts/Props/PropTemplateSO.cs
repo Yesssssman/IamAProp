@@ -130,6 +130,10 @@ public struct PropMoveSpeedSettings
     [Min(0f)]
     public float primary;
 
+    /// <summary>4번 슬롯(주무기 모드) 사격 중 평면 이동속도 (초당 월드 단위).</summary>
+    [Min(0f)]
+    public float primaryFiring;
+
     /// <summary>5번 슬롯(투척무기 모드) 평면 이동속도 (초당 월드 단위).</summary>
     [Min(0f)]
     public float throwable;
@@ -141,18 +145,19 @@ public struct PropMoveSpeedSettings
         melee = 3.0f,
         secondary = 2.4f,
         primary = 2.1f,
+        primaryFiring = 1.5f,
         throwable = 2.8f
     };
 
-    /// <summary><paramref name="slot"/>에 해당하는 평면 이동속도를 반환한다.</summary>
-    public float GetSpeed(EWeaponSlotType slot)
+    /// <summary><paramref name="slot"/>과 사격 상태에 해당하는 평면 이동속도를 반환한다.</summary>
+    public float GetSpeed(EWeaponSlotType slot, bool isPrimaryFiring = false)
     {
         return slot switch
         {
             EWeaponSlotType.Unarmed => hideUnarmed,
             EWeaponSlotType.Melee => melee,
             EWeaponSlotType.Secondary => secondary,
-            EWeaponSlotType.Primary => primary,
+            EWeaponSlotType.Primary => isPrimaryFiring && primaryFiring > 0f ? primaryFiring : primary,
             EWeaponSlotType.Throwable => throwable > 0f ? throwable : melee,
             _ => hideUnarmed
         };
@@ -170,6 +175,14 @@ public class PropTemplateSO : ScriptableObject
     /// <summary>모든 프롭이 공유하는 무기 슬롯 및 하이드 모드별 평면 이동속도 설정.</summary>
     [Header("공통 모드별 이동속도")]
     [SerializeField] private PropMoveSpeedSettings moveSpeeds = PropMoveSpeedSettings.Default;
+
+    /// <summary>비래그돌 이동 및 공중 상태에서 벽 마찰을 제거하기 위해 적용할 무마찰 물리 머티리얼.</summary>
+    [Header("공통 이동 물리 설정")]
+    [SerializeField] private PhysicsMaterial movementPhysicsMaterial;
+
+    /// <summary>걸어 올라가고 정지 상태를 유지할 수 있는 최대 경사각 (도 단위).</summary>
+    [Range(0f, 89f)]
+    [SerializeField] private float maxSlopeAngle = 55f;
 
     /// <summary>프롭 몸통 애니메이션 상태 머신의 기준 컨트롤러.</summary>
     [Header("공통 베이스 컨트롤러")]
@@ -258,6 +271,12 @@ public class PropTemplateSO : ScriptableObject
     /// <summary>공통 모드별 평면 이동속도 설정.</summary>
     public PropMoveSpeedSettings MoveSpeeds => moveSpeeds;
 
+    /// <summary>비래그돌 이동 및 공중 상태에서 적용할 무마찰 물리 머티리얼.</summary>
+    public PhysicsMaterial MovementPhysicsMaterial => movementPhysicsMaterial;
+
+    /// <summary>걸어 올라가고 정지할 수 있는 최대 경사각 (도 단위).</summary>
+    public float MaxSlopeAngle => maxSlopeAngle;
+
     /// <summary>몸통 기본 애니메이터 컨트롤러.</summary>
     public RuntimeAnimatorController BaseBodyController => baseBodyController;
 
@@ -274,8 +293,9 @@ public class PropTemplateSO : ScriptableObject
     // Public Control API
     // ***************************************************************
 
-    /// <summary><paramref name="slot"/>에 해당하는 공통 평면 이동속도를 반환한다.</summary>
-    public float GetMoveSpeed(EWeaponSlotType slot) => moveSpeeds.GetSpeed(slot);
+    /// <summary><paramref name="slot"/>과 사격 상태에 해당하는 공통 평면 이동속도를 반환한다.</summary>
+    public float GetMoveSpeed(EWeaponSlotType slot, bool isPrimaryFiring = false) =>
+        moveSpeeds.GetSpeed(slot, isPrimaryFiring);
 
     /// <summary><paramref name="bodyClips"/>를 매핑한 무기 모드별 몸통 <see cref="AnimatorOverrideController"/> 배열을 생성한다.</summary>
     public RuntimeAnimatorController[] CreateBodyControllers(in PropBodyClips bodyClips)

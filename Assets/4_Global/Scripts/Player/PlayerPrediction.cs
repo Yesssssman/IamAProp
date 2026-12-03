@@ -22,6 +22,9 @@ public struct PlayerInputData : IReplicateData
     /// <summary>해당 틱에 활성화된 무기 슬롯 모드.</summary>
     public EWeaponSlotType WeaponSlot;
 
+    /// <summary>해당 틱에 주무기 슬롯으로 사격 중인지 여부.</summary>
+    public bool IsPrimaryFiring;
+
     /// <summary>FishNet 런타임이 할당하는 로컬 틱 번호.</summary>
     private uint _tick;
 
@@ -32,7 +35,8 @@ public struct PlayerInputData : IReplicateData
         bool jumpRequested,
         bool isFiring = false,
         float aimYaw = 0f,
-        EWeaponSlotType weaponSlot = EWeaponSlotType.Unarmed)
+        EWeaponSlotType weaponSlot = EWeaponSlotType.Unarmed,
+        bool isPrimaryFiring = false)
     {
         MoveInput = moveInput;
         CameraYaw = cameraYaw;
@@ -40,6 +44,7 @@ public struct PlayerInputData : IReplicateData
         IsFiring = isFiring;
         AimYaw = aimYaw;
         WeaponSlot = weaponSlot;
+        IsPrimaryFiring = isPrimaryFiring;
         _tick = 0;
     }
 
@@ -98,6 +103,9 @@ public struct PlayerReconcileData : IReconcileData
     /// <summary>시뮬레이션 틱에 적용된 평면 최대 이동속도 (초당 월드 단위).</summary>
     public float AppliedMoveSpeed;
 
+    /// <summary>경사면 정지 유지를 위해 중력을 차단 중인지 여부.</summary>
+    public bool IsSlopeHolding;
+
     /// <summary>FishNet 런타임이 할당하는 로컬 틱 번호.</summary>
     private uint _tick;
 
@@ -116,7 +124,8 @@ public struct PlayerReconcileData : IReconcileData
         bool isFiring,
         float turnSmoothVelocity,
         Vector3 lastTickPosition,
-        float appliedMoveSpeed)
+        float appliedMoveSpeed,
+        bool isSlopeHolding = false)
     {
         Position = position;
         Rotation = rotation;
@@ -132,6 +141,7 @@ public struct PlayerReconcileData : IReconcileData
         TurnSmoothVelocity = turnSmoothVelocity;
         LastTickPosition = lastTickPosition;
         AppliedMoveSpeed = appliedMoveSpeed;
+        IsSlopeHolding = isSlopeHolding;
         _tick = 0;
     }
 

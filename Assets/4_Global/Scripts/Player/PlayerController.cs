@@ -17,6 +17,7 @@ public class PlayerController : PropControllerBase
     private const float DefaultTpsViewOffsetY = 0.45f; // TpsViewPos가 없을 때 사용할 기본 추적 높이
     private const int DefaultWallRetractLayerMask = (1 << 0) | (1 << 3) | (1 << 8); // Default, Ground, Wall
     private const float MaxCombinedUpPitch = 88f; // 상향 조준과 합산 시 총구가 수직 뒤로 넘어가지 않도록 제한할 최대 상방 각도 (도)
+    private const float CeilingNormalMaxY = -0.25f; // 이 값보다 아래를 향하는 충돌 법선은 천장으로 간주해 상향 들기에서 제외
     private const float InteractRayRadius = 0.25f; // 문/창문 크로스헤어 탐색 구체 반지름 (미터)
     private const float InteractCameraRangeBonus = 4.5f; // 3인칭 카메라와 캐릭터 사이 거리 보정 (미터)
     private const float InteractFallbackRadius = 3.2f; // 크로스헤어 미적중 시 주변 근접 탐색 반경 (미터)
@@ -280,7 +281,7 @@ public class PlayerController : PropControllerBase
                     QueryTriggerInteraction.Ignore);
 
                 bool hitWall = TryFindClosestWallHit(sphereHits, out RaycastHit wallHit);
-                if (!hitWall)
+                if (!hitWall || wallHit.distance <= 0f)
                 {
                     int rayHits = Physics.RaycastNonAlloc(
                         castOrigin,
@@ -289,7 +290,12 @@ public class PlayerController : PropControllerBase
                         checkDistance,
                         wallRetractLayerMask,
                         QueryTriggerInteraction.Ignore);
-                    hitWall = TryFindClosestWallHit(rayHits, out wallHit);
+                    if (TryFindClosestWallHit(rayHits, out RaycastHit rayHit)
+                        && (!hitWall || rayHit.collider == wallHit.collider))
+                    {
+                        wallHit = rayHit;
+                        hitWall = true;
+                    }
                 }
 
                 if (hitWall)
@@ -301,22 +307,46 @@ public class PlayerController : PropControllerBase
                     Vector3 hitNormal = wallHit.normal.sqrMagnitude > 0.0001f
                         ? wallHit.normal.normalized
                         : -castDir;
+                    if (wallDistance <= 0f && wallHit.collider != null)
+                    {
+                        bool supportsClosestPoint = wallHit.collider is BoxCollider
+                            || wallHit.collider is SphereCollider
+                            || wallHit.collider is CapsuleCollider
+                            || (wallHit.collider is MeshCollider meshCollider && meshCollider.convex);
+                        if (supportsClosestPoint)
+                        {
+                            Vector3 toOrigin = castOrigin - wallHit.collider.ClosestPoint(castOrigin);
+                            if (toOrigin.sqrMagnitude > 0.000001f)
+                            {
+                                hitNormal = toOrigin.normalized;
+                            }
+                        }
+                    }
+
                     float a = Vector3.Dot(castDir, -hitNormal);
                     float b = Vector3.Dot(upAxis, -hitNormal);
 
-                    // 벽·바닥·오르막면(b <= 0)에서는 충돌면 법선 기준 최소 상향 회전각을 계산해 관통을 차단한다.
-                    if (a > 0.001f && b <= 0.01f)
+                    // 천장·급경사 오버행을 제외한 벽·바닥에서 충돌면 법선 기준 최소 상향 회전각을 계산해 관통을 차단한다.
+                    if (a > 0.001f && hitNormal.y >= CeilingNormalMaxY)
                     {
-                        float dPerp = wallDistance > 0f
-                            ? Mathf.Max(0f, Vector3.Dot(wallHit.point - castOrigin, -hitNormal))
-                            : 0f;
-                        float dAvail = Mathf.Max(0f, dPerp - clearance);
-                        float r = Mathf.Sqrt(a * a + b * b);
-                        float ratio = Mathf.Clamp(dAvail / (barrelLength * r), -1f, 1f);
-                        float phi = Mathf.Atan2(b, a);
-                        float requiredDeg = (Mathf.Acos(ratio) + phi) * Mathf.Rad2Deg;
-                        float maxSafeTuck = Mathf.Max(0f, CurrentAimPitch + MaxCombinedUpPitch);
-                        targetTuckAngle = Mathf.Clamp(requiredDeg, 0f, Mathf.Min(maxTuckAngle, maxSafeTuck));
+                        float maxSafeTuck = Mathf.Max(0f, CurrentAimPitch + maxTuckAngle);
+                        if (wallDistance <= 0f)
+                        {
+                            targetTuckAngle = maxSafeTuck;
+                        }
+                        else
+                        {
+                            float dPerp = Mathf.Max(0f, Vector3.Dot(wallHit.point - castOrigin, -hitNormal));
+                            float dAvail = Mathf.Max(0f, dPerp - clearance);
+                            if (barrelLength * a > dAvail)
+                            {
+                                float r = Mathf.Sqrt(a * a + b * b);
+                                float ratio = Mathf.Clamp(dAvail / (barrelLength * r), -1f, 1f);
+                                float phi = Mathf.Atan2(b, a);
+                                float requiredDeg = (Mathf.Acos(ratio) + phi) * Mathf.Rad2Deg;
+                                targetTuckAngle = Mathf.Clamp(requiredDeg, 0f, maxSafeTuck);
+                            }
+                        }
                     }
                 }
             }
@@ -569,6 +599,12 @@ public class PlayerController : PropControllerBase
     }
 
     /// <inheritdoc/>
+    protected override bool IsServerPrimaryFiring()
+    {
+        return _weaponController != null && _weaponController.IsServerPrimaryWeaponFiring;
+    }
+
+    /// <inheritdoc/>
     protected override PlayerInputData CollectTickInput()
     {
         if (IsDead || _isInputLocked)
@@ -598,9 +634,12 @@ public class PlayerController : PropControllerBase
             }
         }
 
+        bool isPrimaryFiring = weaponSlot == EWeaponSlotType.Primary
+            && _weaponController != null
+            && _weaponController.IsPrimaryWeaponFiring;
         bool jumpRequested = _jumpRequested;
         _jumpRequested = false;
-        return new PlayerInputData(_moveInput, cameraYaw, jumpRequested, isAiming, aimYaw, weaponSlot);
+        return new PlayerInputData(_moveInput, cameraYaw, jumpRequested, isAiming, aimYaw, weaponSlot, isPrimaryFiring);
     }
 
     /// <inheritdoc/>

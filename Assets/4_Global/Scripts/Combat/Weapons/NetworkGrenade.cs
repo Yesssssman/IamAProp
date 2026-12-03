@@ -77,6 +77,9 @@ public class NetworkGrenade : NetworkBehaviour
     /// <summary>벽이나 바닥에 튕길 때 재생할 오디오 클립 (비워두면 생략).</summary>
     [SerializeField] private AudioClip bounceSfx;
 
+    /// <summary>바운스 사운드를 3D 공간에서 재생할 <see cref="AudioSource"/> 컴포넌트.</summary>
+    [SerializeField] private AudioSource bounceAudioSource;
+
     /// <summary>폭발 사운드 재생 볼륨.</summary>
     [Range(0f, 1f)]
     [SerializeField] private float explosionSfxVolume = 1f;
@@ -165,6 +168,9 @@ public class NetworkGrenade : NetworkBehaviour
     /// <summary>다음 바운스 사운드 재생 허용 시각 (<see cref="Time.time"/> 기준, 서버 전용).</summary>
     private float _nextBounceSfxTime;
 
+    /// <summary>클라이언트 측 바운스 사운드 중복 재생 방지 시각 (<see cref="Time.time"/> 기준).</summary>
+    private float _nextClientBounceSfxTime;
+
     // ***************************************************************
     // Events
     // ***************************************************************
@@ -245,6 +251,16 @@ public class NetworkGrenade : NetworkBehaviour
     {
         _rb = GetComponent<Rigidbody>();
         _sphereCollider = GetComponent<SphereCollider>();
+        if (bounceAudioSource == null)
+        {
+            bounceAudioSource = GetComponent<AudioSource>();
+        }
+        if (bounceAudioSource != null)
+        {
+            bounceAudioSource.playOnAwake = false;
+            bounceAudioSource.loop = false;
+            bounceAudioSource.spatialBlend = 1f;
+        }
         gameObject.layer = GrenadeLayer;
 
         if (_rb != null)
@@ -405,15 +421,13 @@ public class NetworkGrenade : NetworkBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (!IsServerInitialized || _hasExploded) return;
+        if (!IsServerInitialized || _hasExploded || bounceSfx == null) return;
         if (Time.time < _nextBounceSfxTime) return;
         if (collision.relativeVelocity.magnitude < minBounceSoundSpeed) return;
 
         _nextBounceSfxTime = Time.time + BounceSfxCooldown;
-        if (bounceSfx != null)
-        {
-            PlayBounceSfxObserversRpc(transform.position);
-        }
+        Vector3 contactPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+        PlayBounceSfxObserversRpc(contactPoint);
     }
 
     private void OnDrawGizmosSelected()
@@ -450,6 +464,8 @@ public class NetworkGrenade : NetworkBehaviour
 
     public override void OnStartNetwork()
     {
+        _nextClientBounceSfxTime = 0f;
+
         if (!IsServerInitialized && _rb != null)
         {
             _rb.isKinematic = true;
@@ -640,11 +656,18 @@ public class NetworkGrenade : NetworkBehaviour
         }
     }
 
-    /// <summary>모든 클라이언트에서 수류탄 충돌 바운스 사운드를 재생한다.</summary>
+    /// <summary>모든 클라이언트에서 수류탄 충돌 바운스 3D 사운드를 재생한다.</summary>
     [ObserversRpc]
     private void PlayBounceSfxObserversRpc(Vector3 position)
     {
-        if (bounceSfx != null)
+        if (bounceSfx == null || Time.time < _nextClientBounceSfxTime) return;
+
+        _nextClientBounceSfxTime = Time.time + BounceSfxCooldown * 0.5f;
+        if (bounceAudioSource != null)
+        {
+            bounceAudioSource.PlayOneShot(bounceSfx, bounceSfxVolume);
+        }
+        else
         {
             AudioSource.PlayClipAtPoint(bounceSfx, position, bounceSfxVolume);
         }

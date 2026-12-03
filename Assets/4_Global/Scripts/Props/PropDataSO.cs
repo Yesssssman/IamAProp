@@ -128,6 +128,13 @@ public class PropDataSO : ScriptableObject
     public PropMoveSpeedSettings MoveSpeeds =>
         propTemplate != null ? propTemplate.MoveSpeeds : PropMoveSpeedSettings.Default;
 
+    /// <summary>공유 템플릿의 비래그돌 이동용 무마찰 물리 머티리얼.</summary>
+    public PhysicsMaterial MovementPhysicsMaterial =>
+        propTemplate != null ? propTemplate.MovementPhysicsMaterial : null;
+
+    /// <summary>공유 템플릿의 등반·정지 가능한 최대 경사각 (도 단위).</summary>
+    public float MaxSlopeAngle => propTemplate != null ? propTemplate.MaxSlopeAngle : 55f;
+
     /// <summary>기본(맨손 / 하이드 모드) 평면 이동 속력 (초당 월드 단위).</summary>
     public float MoveSpeed => GetMoveSpeed(EWeaponSlotType.Unarmed);
 
@@ -221,12 +228,12 @@ public class PropDataSO : ScriptableObject
         return clip;
     }
 
-    /// <summary><paramref name="slot"/>에 해당하는 평면 이동속도를 반환한다.</summary>
-    public float GetMoveSpeed(EWeaponSlotType slot)
+    /// <summary><paramref name="slot"/>과 사격 상태에 해당하는 평면 이동속도를 반환한다.</summary>
+    public float GetMoveSpeed(EWeaponSlotType slot, bool isPrimaryFiring = false)
     {
         return propTemplate != null
-            ? propTemplate.GetMoveSpeed(slot)
-            : PropMoveSpeedSettings.Default.GetSpeed(slot);
+            ? propTemplate.GetMoveSpeed(slot, isPrimaryFiring)
+            : PropMoveSpeedSettings.Default.GetSpeed(slot, isPrimaryFiring);
     }
 
     /// <summary>이 프롭의 몸통 클립이 매핑된 무기 모드별 <see cref="RuntimeAnimatorController"/> 배열을 생성한다.</summary>

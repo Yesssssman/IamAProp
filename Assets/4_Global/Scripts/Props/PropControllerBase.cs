@@ -140,6 +140,18 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     /// <summary>공중 체류 중 기록된 최대 하강 속력 (m/s).</summary>
     private float _peakFallSpeed;
 
+    /// <summary>경사면 정지 유지를 위해 중력을 차단 중인지 여부.</summary>
+    private bool _isSlopeHolding;
+
+    /// <summary>래그돌·사망 상태에서 복원할 바디 콜라이더 원본 물리 머티리얼.</summary>
+    private PhysicsMaterial _ragdollPhysicsMaterial;
+
+    /// <summary>이동 전 급경사 진입 검사 결과를 저장하는 재사용 버퍼.</summary>
+    private readonly RaycastHit[] _slopeSweepHits = new RaycastHit[8];
+
+    /// <summary><see cref="PropDataSO.MovementPhysicsMaterial"/>가 비어 있을 때 사용하는 공용 무마찰 물리 머티리얼.</summary>
+    private static PhysicsMaterial _fallbackMovePhysicsMaterial;
+
     private const float DefaultRotationSmoothTime = 0.1f;
     private const float DefaultJumpForce = 12f;
     private const float DefaultDirectionalJumpForce = 6f;
@@ -150,12 +162,23 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     private const float DefaultRagdollToppleSpeed = 3.5f;
     private const float DefaultDownwardForce = 0.5f;
     private const float DefaultCheckRadius = 0.2f;
+    private const float DefaultLinearDamping = 1f;
     private const int DefaultGroundLayerMask = 1 << 3;
     private const float GroundedMaxRiseSpeed = 0.1f; // 바닥으로 판정하는 최대 상승 속도 (m/s)
     private const float MinLandingFallSpeed = 1.5f; // 착지 사운드를 재생할 최소 공중 하강 속력 (m/s)
     private const float RagdollMomentumThresholdSqr = 0.01f; // 쓰러짐 시 이동 관성으로 인정할 최소 수평 속력 제곱
     private const float MinMomentumPushScale = 0.5f; // 관성 쓰러짐 시 최소 힘 배율
     private const float MaxMomentumPushScale = 1.5f; // 관성 쓰러짐 시 최대 힘 배율
+    private const float DefaultMaxSlopeAngle = 55f; // PropData 미할당 시 등반·정지 가능한 기본 최대 경사각 (도)
+    private const float SlopeAngleEpsilon = 0.05f; // 경계 경사각 부동소수점 오차 허용치 (도)
+    private const float SteepSlopeMinNormalY = 0.01f; // 경사면으로 판정할 최소 상향 법선 Y 성분 (수직 벽·천장 제외)
+    private const float SteepSlopeSweepSkin = 0.02f; // 이동 방향 경사 선행 탐색 여유 거리 (미터)
+    private const float SlopeCastLift = 0.08f; // 콜라이더 바닥 기준 경사면 탐색 캐스트 시작 상방 오프셋 (미터)
+    private const float SlopeCastSkinDistance = 0.05f; // 경사면 접지 판정 허용 여유 거리 (미터)
+    private const float SlopeHoldMaxGap = 0.035f; // 지상 경사 밀착 제어를 적용할 최대 바닥 간격 (미터)
+    private const float GroundSnapGapThreshold = 0.002f; // 지면 밀착 하향 보정을 적용할 최소 바닥 틈 (미터)
+    private const float GroundSnapMaxSpeed = 2f; // 경사 끝·요철에서 지면 밀착 보정 최대 하강 속력 (m/s)
+    private const float RotationApplyThresholdDeg = 0.01f; // MoveRotation 호출을 생략할 최소 회전 오차 (도)
 
     // ***************************************************************
     // Properties
@@ -241,6 +264,12 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     /// <summary>바닥으로 판정할 물리 레이어 마스크.</summary>
     protected LayerMask GroundLayer => propData != null ? propData.GroundLayer : DefaultGroundLayerMask;
 
+    /// <summary>등반·정지 가능한 최대 경사각 (도 단위).</summary>
+    protected float MaxSlopeAngle => propData != null ? propData.MaxSlopeAngle : DefaultMaxSlopeAngle;
+
+    /// <summary>공중·래그돌 상태에서 적용할 <see cref="Rigidbody"/> 선형 감쇠.</summary>
+    protected float RigidbodyLinearDamping => propData != null ? propData.RigidbodyLinearDamping : DefaultLinearDamping;
+
     // ***************************************************************
     // MonoBehaviour
     // ***************************************************************
@@ -261,6 +290,11 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         }
 
         _bodyCollider = GetComponentInChildren<Collider>();
+        if (_bodyCollider != null)
+        {
+            _ragdollPhysicsMaterial = _bodyCollider.sharedMaterial;
+            ApplyBodyColliderMaterial(useRagdollFriction: false);
+        }
         _propAnim = GetComponent<IPropAnimController>();
         _playerHealth = GetComponent<PlayerHealth>();
         _stepSound = GetComponentInChildren<StepSoundTest>(true);
@@ -352,9 +386,13 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     {
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
+        _isSlopeHolding = false;
+        ApplyBodyColliderMaterial(useRagdollFriction: false);
 
         if (_rb != null)
         {
+            _rb.useGravity = true;
+            _rb.linearDamping = RigidbodyLinearDamping;
             _lastTickPosition = _rb.position;
         }
 
@@ -386,6 +424,14 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _hasAppliedMoveSpeed = false;
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
+        _isSlopeHolding = false;
+        ApplyBodyColliderMaterial(useRagdollFriction: false);
+
+        if (_rb != null)
+        {
+            _rb.useGravity = true;
+            _rb.linearDamping = RigidbodyLinearDamping;
+        }
 
         if (_playerHealth != null)
         {
@@ -419,7 +465,8 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
             _isFiring,
             _turnSmoothVelocity,
             _lastTickPosition,
-            MoveSpeed);
+            MoveSpeed,
+            _isSlopeHolding);
         PerformReconcile(rd);
     }
 
@@ -433,12 +480,12 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         return GetMoveSpeed(GetCurrentWeaponSlot());
     }
 
-    /// <summary>지정한 <paramref name="slot"/> 모드에 해당하는 평면 이동속도를 반환한다.</summary>
-    public float GetMoveSpeed(EWeaponSlotType slot)
+    /// <summary>지정한 <paramref name="slot"/>과 사격 상태에 해당하는 평면 이동속도를 반환한다.</summary>
+    public float GetMoveSpeed(EWeaponSlotType slot, bool isPrimaryFiring = false)
     {
         return propData != null
-            ? propData.GetMoveSpeed(slot)
-            : PropMoveSpeedSettings.Default.GetSpeed(slot);
+            ? propData.GetMoveSpeed(slot, isPrimaryFiring)
+            : PropMoveSpeedSettings.Default.GetSpeed(slot, isPrimaryFiring);
     }
 
     /// <summary>사망 즉시 HideMode 래그돌로 전환하고 필요 시 피격 방향 넉백 임펄스를 적용한다.</summary>
@@ -456,6 +503,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _lastSentAimPitch = 0f;
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
+        _isSlopeHolding = false;
 
         if (aimPitchTarget != null)
         {
@@ -464,10 +512,12 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         }
 
         _propAnim?.EnterDeathHidePose();
+        ApplyBodyColliderMaterial(useRagdollFriction: true);
 
         if (_rb != null)
         {
             _rb.useGravity = true;
+            _rb.linearDamping = RigidbodyLinearDamping;
             _rb.constraints = RigidbodyConstraints.None;
         }
 
@@ -534,10 +584,14 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _lastSentAimPitch = 0f;
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
+        _isSlopeHolding = false;
+        ApplyBodyColliderMaterial(useRagdollFriction: false);
 
         if (_rb != null)
         {
             float currentYaw = _rb.rotation.eulerAngles.y;
+            _rb.useGravity = true;
+            _rb.linearDamping = RigidbodyLinearDamping;
             _rb.constraints = RigidbodyConstraints.FreezeRotation;
             if (!_rb.isKinematic)
             {
@@ -564,6 +618,9 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     {
         return _propAnim != null ? (EWeaponSlotType)_propAnim.CurrentWeaponType : EWeaponSlotType.Unarmed;
     }
+
+    /// <summary>서버 기준 주무기 슬롯의 사격 쿨다운이 활성 상태인지 반환한다.</summary>
+    protected virtual bool IsServerPrimaryFiring() => false;
 
     /// <summary>네트워크 틱마다 소유자가 전송할 입력 데이터를 수집한다.</summary>
     protected virtual PlayerInputData CollectTickInput() => default;
@@ -634,11 +691,15 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         {
             _isDead = true;
             _isRagdollIdle = true;
+            _isSlopeHolding = false;
             _EplayerState = EPlayerState.Die;
             _isFiring = false;
             _planarVelocity = Vector3.zero;
             _currentPlanarSpeed = 0f;
             _turnSmoothVelocity = 0f;
+            _rb.useGravity = true;
+            _rb.linearDamping = RigidbodyLinearDamping;
+            ApplyBodyColliderMaterial(useRagdollFriction: true);
             if (_rb.constraints != RigidbodyConstraints.None)
             {
                 _rb.constraints = RigidbodyConstraints.None;
@@ -672,22 +733,150 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         EWeaponSlotType activeSlot = IsServerInitialized || !hasInputWeaponSlot
             ? GetCurrentWeaponSlot()
             : rd.WeaponSlot;
-        float moveSpeed = GetMoveSpeed(activeSlot);
+        bool isPrimaryFiring = activeSlot == EWeaponSlotType.Primary
+            && ((hasInputWeaponSlot && rd.IsPrimaryFiring) || (IsServerInitialized && IsServerPrimaryFiring()));
+        float moveSpeed = GetMoveSpeed(activeSlot, isPrimaryFiring);
         _appliedMoveSpeed = moveSpeed;
         _hasAppliedMoveSpeed = true;
 
-        if (_groundCheck != null)
+        float slopeAngleLimit = MaxSlopeAngle + SlopeAngleEpsilon;
+        bool hasStandableGround = false;
+        Vector3 standableGroundNormal = Vector3.up;
+        bool hasSteepGround = false;
+        Vector3 steepGroundNormal = Vector3.zero;
+        float standableGroundGap = float.MaxValue;
+        Vector3 lossyScale = transform.lossyScale;
+        Vector3 absScale = new Vector3(Mathf.Abs(lossyScale.x), Mathf.Abs(lossyScale.y), Mathf.Abs(lossyScale.z));
+        if (!_isRagdollIdle)
         {
-            _isGrounded = Physics.CheckSphere(_groundCheck.position, CheckRadius, GroundLayer);
-            if (!_isGrounded && _isRagdollIdle && _bodyCollider != null)
+            float castDistance = SlopeCastLift + SlopeCastSkinDistance;
+            bool hitGround;
+            RaycastHit groundHit;
+
+            if (_bodyCollider is BoxCollider boxCollider)
             {
-                Bounds bounds = _bodyCollider.bounds;
-                Vector3 bottomCenter = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
-                _isGrounded = Physics.CheckSphere(bottomCenter, CheckRadius, GroundLayer);
+                Vector3 halfExtents = Vector3.Scale(boxCollider.size * 0.5f, absScale);
+                float slabHalfY = Mathf.Min(halfExtents.y, 0.05f);
+                Vector3 castHalfExtents = new Vector3(
+                    Mathf.Max(0.01f, halfExtents.x - 0.01f),
+                    slabHalfY,
+                    Mathf.Max(0.01f, halfExtents.z - 0.01f));
+                Vector3 localCenter = Vector3.Scale(boxCollider.center, lossyScale);
+                Vector3 localOrigin = new Vector3(
+                    localCenter.x,
+                    localCenter.y - halfExtents.y + slabHalfY + SlopeCastLift,
+                    localCenter.z);
+                Vector3 castOrigin = _rb.position + _rb.rotation * localOrigin;
+                hitGround = Physics.BoxCast(
+                    castOrigin,
+                    castHalfExtents,
+                    Vector3.down,
+                    out groundHit,
+                    _rb.rotation,
+                    castDistance,
+                    GroundLayer,
+                    QueryTriggerInteraction.Ignore);
+            }
+            else if (_bodyCollider is CapsuleCollider capsuleCollider)
+            {
+                float xzScale = Mathf.Max(absScale.x, absScale.z);
+                float scaledRadius = capsuleCollider.radius * xzScale;
+                float scaledHeight = Mathf.Max(capsuleCollider.height * absScale.y, scaledRadius * 2f);
+                float castRadius = Mathf.Max(0.01f, scaledRadius - 0.005f);
+                Vector3 localCenter = Vector3.Scale(capsuleCollider.center, lossyScale);
+                Vector3 localOrigin = new Vector3(
+                    localCenter.x,
+                    localCenter.y - scaledHeight * 0.5f + castRadius + SlopeCastLift,
+                    localCenter.z);
+                Vector3 castOrigin = _rb.position + _rb.rotation * localOrigin;
+                hitGround = Physics.SphereCast(
+                    castOrigin,
+                    castRadius,
+                    Vector3.down,
+                    out groundHit,
+                    castDistance,
+                    GroundLayer,
+                    QueryTriggerInteraction.Ignore);
+            }
+            else
+            {
+                float fallbackRadius = Mathf.Min(CheckRadius, 0.1f);
+                Vector3 castOrigin = _rb.position + Vector3.up * (fallbackRadius + SlopeCastLift);
+                hitGround = Physics.SphereCast(
+                    castOrigin,
+                    fallbackRadius,
+                    Vector3.down,
+                    out groundHit,
+                    castDistance,
+                    GroundLayer,
+                    QueryTriggerInteraction.Ignore);
             }
 
-            // 점프 직후 몇 틱은 체크 구체가 아직 바닥에 닿아 있으므로 상승 중에는 착지로 보지 않음
-            _isGrounded &= _rb.linearVelocity.y <= GroundedMaxRiseSpeed;
+            bool usedFallbackRay = false;
+            float fallbackRayHalfHeight = 0f;
+            if (hitGround && groundHit.distance <= 0f)
+            {
+                Vector3 rayStart = _bodyCollider != null
+                    ? _bodyCollider.bounds.center
+                    : _rb.position + Vector3.up * 0.25f;
+                fallbackRayHalfHeight = _bodyCollider != null ? _bodyCollider.bounds.extents.y : 0.25f;
+                hitGround = Physics.Raycast(
+                    rayStart,
+                    Vector3.down,
+                    out groundHit,
+                    fallbackRayHalfHeight + SlopeCastSkinDistance,
+                    GroundLayer,
+                    QueryTriggerInteraction.Ignore);
+                usedFallbackRay = true;
+            }
+
+            if (hitGround && groundHit.distance > 0f && groundHit.normal.y > 0f)
+            {
+                float slopeAngle = Vector3.Angle(groundHit.normal, Vector3.up);
+                if (slopeAngle <= slopeAngleLimit)
+                {
+                    hasStandableGround = true;
+                    standableGroundNormal = groundHit.normal;
+                    standableGroundGap = usedFallbackRay
+                        ? Mathf.Max(0f, groundHit.distance - fallbackRayHalfHeight)
+                        : groundHit.distance - SlopeCastLift;
+                }
+                else
+                {
+                    hasSteepGround = true;
+                    steepGroundNormal = groundHit.normal;
+                }
+            }
+        }
+
+        bool wasGroundedBeforeTick = _wasGrounded;
+        bool wasOnStandableGround = _isSlopeHolding;
+        if (_groundCheck != null)
+        {
+            if (_isRagdollIdle)
+            {
+                _isGrounded = Physics.CheckSphere(_groundCheck.position, CheckRadius, GroundLayer);
+                if (!_isGrounded && _bodyCollider != null)
+                {
+                    Bounds bounds = _bodyCollider.bounds;
+                    Vector3 bottomCenter = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                    _isGrounded = Physics.CheckSphere(bottomCenter, CheckRadius, GroundLayer);
+                }
+            }
+            else
+            {
+                _isGrounded = hasStandableGround
+                    || (!hasSteepGround && Physics.CheckSphere(_groundCheck.position, CheckRadius, GroundLayer));
+            }
+
+            // 공중·점프 직후 상승 중에는 발밑 체크 구체가 아직 바닥에 걸쳐 있어도 착지로 보지 않는다.
+            if (!wasGroundedBeforeTick || !wasOnStandableGround)
+            {
+                float riseSpeed = hasStandableGround
+                    ? Vector3.Dot(_rb.linearVelocity, standableGroundNormal)
+                    : _rb.linearVelocity.y;
+                _isGrounded &= riseSpeed <= GroundedMaxRiseSpeed;
+            }
         }
 
         if (!_isGrounded)
@@ -743,7 +932,10 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
             if (!_isRagdollIdle)
             {
                 _isRagdollIdle = true;
+                _rb.useGravity = true;
+                _rb.linearDamping = RigidbodyLinearDamping;
                 _rb.constraints = RigidbodyConstraints.None;
+                ApplyBodyColliderMaterial(useRagdollFriction: true);
 
                 Vector3 horizontalMomentum = new Vector3(_planarVelocity.x, 0f, _planarVelocity.z);
                 if (horizontalMomentum.sqrMagnitude < RagdollMomentumThresholdSqr)
@@ -774,6 +966,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
 
                 if (!_rb.isKinematic)
                 {
+                    _rb.linearVelocity = Vector3.zero;
                     _rb.AddForce(finalForce, ForceMode.Impulse);
                     _rb.AddTorque(torqueAxis * RagdollToppleSpeed);
                 }
@@ -784,6 +977,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         {
             _isRagdollIdle = false;
             _rb.constraints = RigidbodyConstraints.FreezeRotation;
+            ApplyBodyColliderMaterial(useRagdollFriction: false);
             if (!_rb.isKinematic)
             {
                 _rb.angularVelocity = Vector3.zero;
@@ -796,33 +990,232 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
             _rb.angularVelocity = Vector3.zero;
         }
 
+        bool isOnStandableGround = !shouldRagdoll
+            && !_isRagdollIdle
+            && !rd.JumpRequested
+            && _isGrounded
+            && wasGroundedBeforeTick
+            && hasStandableGround
+            && standableGroundGap <= SlopeHoldMaxGap;
+        _isSlopeHolding = isOnStandableGround;
+        _rb.useGravity = !isOnStandableGround;
+        _rb.linearDamping = isOnStandableGround ? 0f : RigidbodyLinearDamping;
+
         float moveAngle = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg + rd.CameraYaw;
 
         if (isFiring || isMoving)
         {
             float targetAngle = isFiring ? rd.AimYaw : moveAngle;
-            currentRotationY = Mathf.SmoothDampAngle(
-                currentRotationY,
-                targetAngle,
-                ref _turnSmoothVelocity,
-                RotationSmoothTime,
-                Mathf.Infinity,
-                delta);
+            if (Mathf.Abs(Mathf.DeltaAngle(currentRotationY, targetAngle)) > RotationApplyThresholdDeg)
+            {
+                currentRotationY = Mathf.SmoothDampAngle(
+                    currentRotationY,
+                    targetAngle,
+                    ref _turnSmoothVelocity,
+                    RotationSmoothTime,
+                    Mathf.Infinity,
+                    delta);
 
-            _rb.MoveRotation(Quaternion.Euler(0f, currentRotationY, 0f));
+                _rb.MoveRotation(Quaternion.Euler(0f, currentRotationY, 0f));
+            }
+            else
+            {
+                _turnSmoothVelocity = 0f;
+            }
         }
 
-        if (isMoving)
+        if (!_isRagdollIdle && !_rb.isKinematic)
         {
-            Vector3 moveDirection = (Quaternion.Euler(0f, moveAngle, 0f) * Vector3.forward).normalized;
-            Vector3 targetPosition = _rb.position + moveDirection * (moveSpeed * delta);
-            _rb.MovePosition(targetPosition);
+            Vector3 moveDirection = Vector3.zero;
+            bool hasUpcomingRamp = false;
+            Vector3 travelNormal = standableGroundNormal;
 
-            horizontalVelocity = moveDirection * moveSpeed;
+            if (isMoving)
+            {
+                moveDirection = (Quaternion.Euler(0f, moveAngle, 0f) * Vector3.forward).normalized;
+                bool hasBlockedSlopeNormal = false;
+                Vector3 firstBlockedOutDir = Vector3.zero;
+
+                // 발밑이 등반 불가 급경사인 경우 오르막 방향 이동 성분을 제거한다.
+                if (hasSteepGround)
+                {
+                    Vector3 outDir = new Vector3(steepGroundNormal.x, 0f, steepGroundNormal.z);
+                    if (outDir.sqrMagnitude > 0.0001f)
+                    {
+                        outDir.Normalize();
+                        float intoSlope = Vector3.Dot(moveDirection, outDir);
+                        if (intoSlope < 0f)
+                        {
+                            moveDirection -= outDir * intoSlope;
+                            firstBlockedOutDir = outDir;
+                            hasBlockedSlopeNormal = true;
+                        }
+                    }
+                }
+
+                // 이동 방향 전방의 급경사 진입을 차단하고, 평지→완경사 진입 시 경사 법선을 선행 적용한다.
+                float remainingDirMag = moveDirection.magnitude;
+                if (remainingDirMag > 0.001f)
+                {
+                    Vector3 sweepDir = moveDirection / remainingDirMag;
+                    float sweepDistance = remainingDirMag * moveSpeed * delta + SteepSlopeSweepSkin;
+                    int sweepHitCount = 0;
+
+                    if (_bodyCollider is BoxCollider boxCollider)
+                    {
+                        Vector3 halfExtents = Vector3.Scale(boxCollider.size * 0.5f, absScale);
+                        Vector3 sweepHalfExtents = new Vector3(
+                            Mathf.Max(0.01f, halfExtents.x - 0.005f),
+                            Mathf.Max(0.01f, halfExtents.y - 0.01f),
+                            Mathf.Max(0.01f, halfExtents.z - 0.005f));
+                        Vector3 localCenter = Vector3.Scale(boxCollider.center, lossyScale);
+                        Vector3 sweepOrigin = _rb.position + _rb.rotation * localCenter;
+                        sweepHitCount = Physics.BoxCastNonAlloc(
+                            sweepOrigin,
+                            sweepHalfExtents,
+                            sweepDir,
+                            _slopeSweepHits,
+                            _rb.rotation,
+                            sweepDistance,
+                            GroundLayer,
+                            QueryTriggerInteraction.Ignore);
+                    }
+                    else if (_bodyCollider is CapsuleCollider capsuleCollider)
+                    {
+                        float xzScale = Mathf.Max(absScale.x, absScale.z);
+                        float scaledRadius = capsuleCollider.radius * xzScale;
+                        float scaledHeight = Mathf.Max(capsuleCollider.height * absScale.y, scaledRadius * 2f);
+                        float sweepRadius = Mathf.Max(0.01f, scaledRadius - 0.005f);
+                        float halfSegment = Mathf.Max(0f, scaledHeight * 0.5f - scaledRadius);
+                        Vector3 localCenter = Vector3.Scale(capsuleCollider.center, lossyScale);
+                        Vector3 p1 = _rb.position + _rb.rotation * (localCenter + Vector3.up * halfSegment);
+                        Vector3 p2 = _rb.position + _rb.rotation * (localCenter - Vector3.up * halfSegment);
+                        sweepHitCount = Physics.CapsuleCastNonAlloc(
+                            p1,
+                            p2,
+                            sweepRadius,
+                            sweepDir,
+                            _slopeSweepHits,
+                            sweepDistance,
+                            GroundLayer,
+                            QueryTriggerInteraction.Ignore);
+                    }
+
+                    float closestUpcomingRampDist = float.MaxValue;
+                    for (int i = 0; i < sweepHitCount; i++)
+                    {
+                        RaycastHit hit = _slopeSweepHits[i];
+                        if (hit.collider == null || hit.transform == null || hit.transform.IsChildOf(transform)) continue;
+                        if (hit.normal.y <= SteepSlopeMinNormalY) continue;
+
+                        float hitSlopeAngle = Vector3.Angle(hit.normal, Vector3.up);
+                        Vector3 outDir = new Vector3(hit.normal.x, 0f, hit.normal.z);
+                        if (outDir.sqrMagnitude <= 0.0001f) continue;
+
+                        outDir.Normalize();
+                        float intoSlope = Vector3.Dot(moveDirection, outDir);
+                        if (intoSlope >= 0f) continue;
+
+                        if (hitSlopeAngle > slopeAngleLimit)
+                        {
+                            if (hasBlockedSlopeNormal && Vector3.Dot(firstBlockedOutDir, outDir) < 0.99f)
+                            {
+                                moveDirection = Vector3.zero;
+                                break;
+                            }
+
+                            moveDirection -= outDir * intoSlope;
+                            firstBlockedOutDir = outDir;
+                            hasBlockedSlopeNormal = true;
+                        }
+                        else if (isOnStandableGround
+                            && hitSlopeAngle > 1f
+                            && hit.normal.y < travelNormal.y
+                            && hit.distance < closestUpcomingRampDist)
+                        {
+                            closestUpcomingRampDist = hit.distance;
+                            travelNormal = hit.normal;
+                            hasUpcomingRamp = true;
+                        }
+                    }
+                }
+            }
+
+            if (isOnStandableGround)
+            {
+                Vector3 targetVelocity = Vector3.zero;
+                if (isMoving && moveDirection.sqrMagnitude > 0.0001f)
+                {
+                    Vector3 slopeDir = Vector3.ProjectOnPlane(moveDirection, travelNormal);
+                    if (slopeDir.sqrMagnitude > 0.0001f)
+                    {
+                        slopeDir.Normalize();
+                    }
+                    else
+                    {
+                        slopeDir = moveDirection.normalized;
+                    }
+
+                    float moveStrength = Mathf.Min(1f, moveDirection.magnitude);
+                    targetVelocity = slopeDir * (moveSpeed * moveStrength);
+                    horizontalVelocity = moveDirection * moveSpeed;
+                }
+
+                if (standableGroundGap > GroundSnapGapThreshold && !hasUpcomingRamp)
+                {
+                    float snapSpeed = Mathf.Min(standableGroundGap / delta, GroundSnapMaxSpeed);
+                    targetVelocity.y -= snapSpeed;
+                }
+
+                _rb.linearVelocity = targetVelocity;
+            }
+            else
+            {
+                Vector3 currentVel = _rb.linearVelocity;
+                Vector3 currentHoriz = new Vector3(currentVel.x, 0f, currentVel.z);
+
+                if (hasSteepGround)
+                {
+                    Vector3 outDir = new Vector3(steepGroundNormal.x, 0f, steepGroundNormal.z);
+                    if (outDir.sqrMagnitude > 0.0001f)
+                    {
+                        outDir.Normalize();
+                        float velIntoSlope = Vector3.Dot(currentHoriz, outDir);
+                        if (velIntoSlope < 0f)
+                        {
+                            currentHoriz -= outDir * velIntoSlope;
+                        }
+                    }
+                }
+
+                if (isMoving && moveDirection.sqrMagnitude > 0.0001f)
+                {
+                    float dirMag = moveDirection.magnitude;
+                    float desiredSpeed = moveSpeed * Mathf.Min(1f, dirMag);
+                    Vector3 desiredDir = moveDirection / dirMag;
+                    float currentAlongMove = Vector3.Dot(currentHoriz, desiredDir);
+                    float finalSpeed = !hasSteepGround && currentAlongMove > desiredSpeed
+                        ? currentAlongMove
+                        : desiredSpeed;
+                    Vector3 targetHoriz = desiredDir * finalSpeed;
+                    _rb.linearVelocity = new Vector3(targetHoriz.x, currentVel.y, targetHoriz.z);
+                    horizontalVelocity = moveDirection * moveSpeed;
+                }
+                else if (hasSteepGround)
+                {
+                    _rb.linearVelocity = new Vector3(currentHoriz.x, currentVel.y, currentHoriz.z);
+                }
+            }
         }
 
         if (rd.JumpRequested && _isGrounded && !_rb.isKinematic)
         {
+            Vector3 preJumpVel = _rb.linearVelocity;
+            if (!Mathf.Approximately(preJumpVel.y, 0f))
+            {
+                _rb.linearVelocity = new Vector3(preJumpVel.x, 0f, preJumpVel.z);
+            }
+
             Vector3 jumpImpulse = Vector3.up * JumpForce;
             Vector3 tickDisplacement = currentTickPosition - _lastTickPosition;
             tickDisplacement.y = 0f;
@@ -862,9 +1255,13 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
 
         _isRagdollIdle = rd.IsRagdollIdle || _isDead;
         bool isRagdollPhysics = _isDead || _isRagdollIdle;
+        _isSlopeHolding = !isRagdollPhysics && rd.IsSlopeHolding;
+        _rb.useGravity = !_isSlopeHolding;
+        _rb.linearDamping = _isSlopeHolding ? 0f : RigidbodyLinearDamping;
         _rb.constraints = isRagdollPhysics
             ? RigidbodyConstraints.None
             : RigidbodyConstraints.FreezeRotation;
+        ApplyBodyColliderMaterial(isRagdollPhysics);
 
         transform.SetPositionAndRotation(rd.Position, rd.Rotation);
         _rb.position = rd.Position;
@@ -926,6 +1323,46 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         else
         {
             ResetDeathState();
+        }
+    }
+
+    // ***************************************************************
+    // Helpers
+    // ***************************************************************
+
+    /// <summary>래그돌 여부에 따라 바디 콜라이더의 마찰 머티리얼을 전환한다.</summary>
+    private void ApplyBodyColliderMaterial(bool useRagdollFriction)
+    {
+        if (_bodyCollider == null) return;
+
+        PhysicsMaterial target;
+        if (useRagdollFriction)
+        {
+            target = _ragdollPhysicsMaterial;
+        }
+        else
+        {
+            target = propData != null ? propData.MovementPhysicsMaterial : null;
+            if (target == null)
+            {
+                if (_fallbackMovePhysicsMaterial == null)
+                {
+                    _fallbackMovePhysicsMaterial = new PhysicsMaterial("PropMoveFallback")
+                    {
+                        dynamicFriction = 0f,
+                        staticFriction = 0f,
+                        bounciness = 0f,
+                        frictionCombine = PhysicsMaterialCombine.Minimum,
+                        bounceCombine = PhysicsMaterialCombine.Average
+                    };
+                }
+                target = _fallbackMovePhysicsMaterial;
+            }
+        }
+
+        if (_bodyCollider.sharedMaterial != target)
+        {
+            _bodyCollider.sharedMaterial = target;
         }
     }
 }

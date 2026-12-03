@@ -248,6 +248,47 @@ public class PlayerWeaponController : NetworkBehaviour
     /// <summary>현재 로컬 소유자가 수류탄 투척을 위해 조준 홀드 중인지 여부.</summary>
     public bool IsGrenadeAiming => _isGrenadeAiming;
 
+    /// <summary>소유자가 주무기 슬롯으로 실제 사격 중인지 여부.</summary>
+    public bool IsPrimaryWeaponFiring
+    {
+        get
+        {
+            if (!IsOwner || !IsSpawned || _weaponInventory == null || _ownerStates == null) return false;
+            if (_playerHealth != null && _playerHealth.IsDead) return false;
+            if (_weaponInventory.ActiveSlot != EWeaponSlotType.Primary) return false;
+            if (_isOwnerReloading || (IsServerInitialized && _isServerReloading)) return false;
+            if (_playerAnim != null && _playerAnim.IsSwappingWeapon) return false;
+
+            int slotIndex = (int)EWeaponSlotType.Primary;
+            if (slotIndex < 0 || slotIndex >= _ownerStates.Length) return false;
+
+            if (Time.time < _ownerStates[slotIndex].nextFireTime) return true;
+
+            WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
+            if (weaponData == null) return false;
+            if (weaponData.UsesAmmo && _ownerStates[slotIndex].currentAmmo <= 0) return false;
+
+            return (weaponData.IsAutomatic && _isFireHeld) || _fireRequested;
+        }
+    }
+
+    /// <summary>서버 기준 주무기 슬롯의 사격 쿨다운이 활성 상태인지 여부.</summary>
+    public bool IsServerPrimaryWeaponFiring
+    {
+        get
+        {
+            if (!IsServerInitialized || !IsSpawned || _weaponInventory == null || _serverNextFireTimes == null) return false;
+            if (_playerHealth != null && _playerHealth.IsDead) return false;
+            if (_weaponInventory.ActiveSlot != EWeaponSlotType.Primary) return false;
+            if (_isServerReloading) return false;
+
+            int slotIndex = (int)EWeaponSlotType.Primary;
+            return slotIndex >= 0
+                && slotIndex < _serverNextFireTimes.Length
+                && Time.time < _serverNextFireTimes[slotIndex] - FireRateTolerance;
+        }
+    }
+
     // ***************************************************************
     // MonoBehaviour
     // ***************************************************************
@@ -1056,6 +1097,29 @@ public class PlayerWeaponController : NetworkBehaviour
         {
             originCorrected = true;
             originRejectReason = $"허용 반경 초과({originDeltaDist:F2}m > {allowedOriginOffset:F2}m)";
+        }
+
+        // 캐릭터 피벗과 최종 발사 원점 사이에 벽 등 장애물이 끼어 있으면 벽 관통 사격을 막기 위해 피벗 원점으로 되돌린다.
+        if (!isMelee)
+        {
+            Vector3 pivotToOrigin = fireOrigin - serverPivotOrigin;
+            float pivotToOriginDist = pivotToOrigin.magnitude;
+            if (pivotToOriginDist > 0.001f)
+            {
+                int pivotBlockHits = Physics.RaycastNonAlloc(
+                    serverPivotOrigin,
+                    pivotToOrigin / pivotToOriginDist,
+                    _hitBuffer,
+                    pivotToOriginDist,
+                    hitLayerMask,
+                    QueryTriggerInteraction.Ignore);
+                if (TryFindClosestNonSelfHit(pivotBlockHits, out RaycastHit pivotBlockHit))
+                {
+                    fireOrigin = serverPivotOrigin;
+                    originCorrected = true;
+                    originRejectReason = $"피벗-총구 사이 장애물({pivotBlockHit.collider.name})";
+                }
+            }
         }
 
         if (originCorrected && logDamageFalloffDebug)
