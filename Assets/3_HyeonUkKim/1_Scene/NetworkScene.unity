@@ -326,6 +326,75 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 339113f73d6c3465bb10696548536737, type: 3}
+--- !u!1001 &276818141
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1554018466111663462, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_Name
+      value: Pickup_Flamethrower
+      objectReference: {fileID: 0}
+    - target: {fileID: 8298750971163431968, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: initialWeaponData
+      value: 
+      objectReference: {fileID: 11400000, guid: 7be82d69c3ab54c80b4a9d45d083b3e2, type: 2}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -9
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 2.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8781954588504793339, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8865195716467949815, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: SceneId
+      value: 3951016519
+      objectReference: {fileID: 0}
+    - target: {fileID: 8865195716467949815, guid: 339113f73d6c3465bb10696548536737, type: 3}
+      propertyPath: WasActiveDuringEdit
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 339113f73d6c3465bb10696548536737, type: 3}
 --- !u!1 &277793154
 GameObject:
   m_ObjectHideFlags: 0
@@ -1403,6 +1472,10 @@ MonoBehaviour:
   maxShakePositionAmplitude: {x: 0.02, y: 0.025, z: 0.03}
   maxShakeRotationAmplitude: {x: 0.8, y: 0.55, z: 0.65}
   maxShakeIntensity: 1.5
+  explosionShakePositionAmplitude: {x: 0.08, y: 0.09, z: 0.06}
+  explosionShakeRotationAmplitude: {x: 2.2, y: 1.6, z: 2.8}
+  explosionShakeFrequency: 24
+  maxExplosionShakeIntensity: 1.6
 --- !u!114 &942972981
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2646,6 +2719,10 @@ MonoBehaviour:
   maxShakePositionAmplitude: {x: 0.02, y: 0.025, z: 0.03}
   maxShakeRotationAmplitude: {x: 0.8, y: 0.55, z: 0.65}
   maxShakeIntensity: 1.5
+  explosionShakePositionAmplitude: {x: 0.08, y: 0.09, z: 0.06}
+  explosionShakeRotationAmplitude: {x: 2.2, y: 1.6, z: 2.8}
+  explosionShakeFrequency: 24
+  maxExplosionShakeIntensity: 1.6
 --- !u!1001 &1796290196
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3202,3 +3279,4 @@ SceneRoots:
   - {fileID: 488898511}
   - {fileID: 806225516}
   - {fileID: 660568192}
+  - {fileID: 276818141}

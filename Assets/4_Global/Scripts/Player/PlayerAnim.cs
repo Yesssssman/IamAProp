@@ -67,6 +67,18 @@ public class PlayerAnim : PropAnimBase
     /// <summary>현재 장착 무기 프리팹의 탄피 배출 기준 트랜스폼.</summary>
     private Transform _currentCasingEjectPoint;
 
+    /// <summary>화염방사기 연료통 등 등뒤 부착물을 달 몸통 소켓(<c>Chest</c> 본).</summary>
+    private Transform _backAttachmentSocket;
+
+    /// <summary>현재 등뒤 소켓에 장착된 연료통/백팩 인스턴스.</summary>
+    private GameObject _currentBackAttachment;
+
+    /// <summary>현재 장착 화염방사기 총구(<c>MuzzlePoint</c>)에 생성된 화염 파티클 시스템.</summary>
+    private ParticleSystem _currentFlameStreamVfx;
+
+    /// <summary>현재 화염 스트림 파티클이 분사 활성 상태인지 여부.</summary>
+    private bool _isFlameStreamActive;
+
     /// <summary>로컬 소유자 화면에서만 재사용하는 물리 탄피 링 버퍼 풀.</summary>
     private EjectedCasing[] _casingPool;
 
@@ -267,6 +279,9 @@ public class PlayerAnim : PropAnimBase
     /// <summary>현재 장착된 무기의 총구(<c>MuzzlePoint</c>) 트랜스폼.</summary>
     public Transform CurrentMuzzlePoint => _currentMuzzlePoint;
 
+    /// <summary>현재 등뒤 소켓에 장착된 연료통 등 백팩 인스턴스.</summary>
+    public GameObject CurrentBackAttachment => _currentBackAttachment;
+
     // ***************************************************************
     // MonoBehaviour
     // ***************************************************************
@@ -280,6 +295,37 @@ public class PlayerAnim : PropAnimBase
         _stepSound = bodyAnimator != null
             ? bodyAnimator.GetComponent<StepSoundTest>()
             : GetComponentInChildren<StepSoundTest>(true);
+
+        if (bodyAnimator != null)
+        {
+            if (bodyAnimator.isHuman)
+            {
+                _backAttachmentSocket = bodyAnimator.GetBoneTransform(HumanBodyBones.Chest);
+                if (_backAttachmentSocket == null)
+                {
+                    _backAttachmentSocket = bodyAnimator.GetBoneTransform(HumanBodyBones.Spine);
+                }
+            }
+
+            if (_backAttachmentSocket == null)
+            {
+                Transform handsRoot = handScript != null ? handScript.transform : null;
+                foreach (Transform child in bodyAnimator.GetComponentsInChildren<Transform>(true))
+                {
+                    if (child == bodyAnimator.transform) continue;
+                    if (handsRoot != null && (child == handsRoot || child.IsChildOf(handsRoot))) continue;
+                    if (child.name == "Chest")
+                    {
+                        _backAttachmentSocket = child;
+                        break;
+                    }
+                    if (_backAttachmentSocket == null && child.name == "Spine")
+                    {
+                        _backAttachmentSocket = child;
+                    }
+                }
+            }
+        }
     }
 
     protected override void Update()
@@ -536,6 +582,7 @@ public class PlayerAnim : PropAnimBase
     {
         if (handAnimator == null || !handAnimator.enabled || _weaponInventory == null) return;
         if (_playerHealth != null && _playerHealth.IsDead) return;
+        if (_appliedWeaponData != null && _appliedWeaponData.IsFlameStream) return;
 
         EWeaponSlotType activeSlot = _weaponInventory.ActiveSlot;
         int shotState = activeSlot switch
@@ -716,6 +763,26 @@ public class PlayerAnim : PropAnimBase
         }
     }
 
+    /// <summary>화염방사기 총구 화염 스트림 파티클의 분사 활성 상태를 전환한다.</summary>
+    public void SetFlameStreamActive(bool active)
+    {
+        _isFlameStreamActive = active;
+        if (_currentFlameStreamVfx == null) return;
+
+        bool canEmit = active && !_isDeadVisualApplied && !(_playerHealth != null && _playerHealth.IsDead);
+        if (canEmit)
+        {
+            if (!_currentFlameStreamVfx.isEmitting)
+            {
+                _currentFlameStreamVfx.Play(true);
+            }
+        }
+        else
+        {
+            _currentFlameStreamVfx.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
+    }
+
     /// <summary>왼손에 생성된 탄창 또는 산탄 오브젝트를 숨긴다.</summary>
     public void HideLeftHandItem()
     {
@@ -734,6 +801,7 @@ public class PlayerAnim : PropAnimBase
         if (_isDeadVisualApplied) return;
 
         _isDeadVisualApplied = true;
+        _isFlameStreamActive = false;
         _pendingWeaponSwapReset = false;
         _pendingReloadReset = false;
         _currentMoveX = 0f;
@@ -1069,6 +1137,46 @@ public class PlayerAnim : PropAnimBase
                 _currentMuzzlePoint = weaponObject.transform.Find("MuzzlePoint");
                 _currentCasingEjectPoint = weaponObject.transform.Find("CasingEjectPoint");
 
+                if (weaponData.FlameStreamVfxPrefab != null)
+                {
+                    Transform vfxParent = _currentMuzzlePoint != null ? _currentMuzzlePoint : weaponObject.transform;
+                    GameObject flameVfxObj = Instantiate(weaponData.FlameStreamVfxPrefab, vfxParent, false);
+                    flameVfxObj.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    flameVfxObj.transform.localScale = Vector3.one;
+
+                    ParticleSystem flameVfx = flameVfxObj.GetComponentInChildren<ParticleSystem>(true);
+                    if (flameVfx != null)
+                    {
+                        flameVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        _currentFlameStreamVfx = flameVfx;
+
+                        if (_isFlameStreamActive)
+                        {
+                            _currentFlameStreamVfx.Play(true);
+                        }
+                    }
+                }
+
+                if (weaponData.BackAttachmentPrefab != null && _backAttachmentSocket != null)
+                {
+                    GameObject backAttachment = Instantiate(weaponData.BackAttachmentPrefab, _backAttachmentSocket, false);
+                    PropBackAttachmentOffset backOffset = propData != null
+                        ? propData.BackAttachmentOffset
+                        : PropBackAttachmentOffset.Default;
+                    backAttachment.transform.SetLocalPositionAndRotation(
+                        backOffset.position,
+                        Quaternion.Euler(backOffset.rotation));
+                    backAttachment.transform.localScale = backOffset.scale;
+
+                    Collider[] backColliders = backAttachment.GetComponentsInChildren<Collider>(true);
+                    for (int i = 0; i < backColliders.Length; i++)
+                    {
+                        backColliders[i].enabled = false;
+                    }
+
+                    _currentBackAttachment = backAttachment;
+                }
+
                 if (IsOwner && weaponData.CasingPrefab != null)
                 {
                     EnsureLocalCasingPool(weaponData.CasingPrefab);
@@ -1199,9 +1307,22 @@ public class PlayerAnim : PropAnimBase
     // Helpers
     // ***************************************************************
 
-    /// <summary>양손에 장착된 무기 및 탄창 오브젝트, 무기 애니메이터 참조, 손 오프셋을 정리한다.</summary>
+    /// <summary>양손에 장착된 무기 및 탄창 오브젝트, 등뒤 부착물, 무기 애니메이터 참조, 손 오프셋을 정리한다.</summary>
     private void ClearEquippedWeaponObjects()
     {
+        if (_currentFlameStreamVfx != null)
+        {
+            _currentFlameStreamVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _currentFlameStreamVfx = null;
+        }
+
+        if (_currentBackAttachment != null)
+        {
+            _currentBackAttachment.SetActive(false);
+            Destroy(_currentBackAttachment);
+            _currentBackAttachment = null;
+        }
+
         if (_weaponAnimator != null && _weaponAnimator.runtimeAnimatorController != null)
         {
             _weaponAnimator.SetBool(IsAttack, false);

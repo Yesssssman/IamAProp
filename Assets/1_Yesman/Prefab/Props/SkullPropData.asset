@@ -107,3 +107,7 @@ MonoBehaviour:
     offset:
       position: {x: 0, y: 0, z: 0.338}
       rotation: {x: 0, y: 0, z: 0}
+  backAttachmentOffset:
+    position: {x: 0, y: -0.193, z: -0.345}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.9, y: 0.9, z: 0.9}

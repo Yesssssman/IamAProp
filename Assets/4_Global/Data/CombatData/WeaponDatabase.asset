@@ -26,6 +26,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2bbf99f0a49274bea976634227f4a512, type: 2}
   - {fileID: 11400000, guid: 89affac9695184435b2f144965f5cd67, type: 2}
   - {fileID: 11400000, guid: e0afc258ae9178c479ae4b0ddeb8a062, type: 2}
+  - {fileID: 11400000, guid: 7be82d69c3ab54c80b4a9d45d083b3e2, type: 2}
   defaultMeleeWeapon: {fileID: 11400000, guid: 0e5ab66a214064daf80a7ef147f5cf41, type: 2}
   defaultThrowableWeapon: {fileID: 11400000, guid: e186b37642d8b4a70bd48303a133b637, type: 2}
   initialThrowableCount: 0

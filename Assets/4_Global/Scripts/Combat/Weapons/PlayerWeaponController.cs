@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using UnityEngine;
 
@@ -82,6 +83,22 @@ public class PlayerWeaponController : NetworkBehaviour
     /// <summary>수류탄 스폰 시 벽 관통을 방지하기 위해 검사할 지형/벽 레이어 마스크.</summary>
     [Header("투척무기 설정")]
     [SerializeField] private LayerMask throwSpawnObstacleMask = (1 << 0) | (1 << 3) | (1 << 8); // Default, Ground, Wall
+
+    /// <summary>화염방사기 벽 관통 차단 및 사거리 클램프에 사용할 지형/벽 레이어 마스크.</summary>
+    [Header("화염방사기 설정")]
+    [SerializeField] private LayerMask flameObstacleMask = (1 << 0) | (1 << 3) | (1 << 8); // Default, Ground, Wall
+
+    /// <summary>화염방사기 화염 분사 활성 상태의 네트워크 동기화 값.</summary>
+    private readonly SyncVar<bool> _isFlameStreamActive = new(new SyncTypeSettings(0f, Channel.Reliable));
+
+    /// <summary>화염방사기 피격 대상의 벽 차단 시야 검사에 재사용하는 레이캐스트 버퍼.</summary>
+    private readonly RaycastHit[] _flameLosBuffer = new RaycastHit[8];
+
+    /// <summary>소유자 측 로컬 예측 화염 분사 활성 상태.</summary>
+    private bool _localFlameStreamActive;
+
+    /// <summary>화염방사기 분사 루프 사운드 재생 전용 오디오 소스.</summary>
+    private AudioSource _flameLoopAudioSource;
 
     /// <summary>로컬 소유자 화면에 수류탄 포물선 궤적을 표시하는 컴포넌트.</summary>
     private GrenadeTrajectoryPreview _trajectoryPreview;
@@ -344,6 +361,21 @@ public class PlayerWeaponController : NetworkBehaviour
             }
         }
 
+        if (IsServerInitialized && _isFlameStreamActive.Value)
+        {
+            WeaponDataSO serverWeaponData = _weaponInventory.EquippedWeaponData;
+            WeaponSlotState serverSlotState = _weaponInventory.GetSlotState(activeSlot);
+            bool canServerFlame = (MatchManager.Instance == null || MatchManager.Instance.IsCombatAllowed)
+                && !_isServerReloading
+                && serverWeaponData != null
+                && serverWeaponData.IsFlameStream
+                && (!serverWeaponData.UsesAmmo || serverSlotState.CurrentAmmo > 0);
+            if (!canServerFlame)
+            {
+                _isFlameStreamActive.Value = false;
+            }
+        }
+
         if (!IsOwner) return;
 
         if (_isOwnerReloading)
@@ -414,6 +446,21 @@ public class PlayerWeaponController : NetworkBehaviour
             }
         }
 
+        WeaponDataSO equippedForFlame = _weaponInventory.EquippedWeaponData;
+        int flameSlotIndex = (int)activeSlot;
+        bool shouldFlameStream = _isFireHeld
+            && !(_playerHealth != null && _playerHealth.IsDead)
+            && (MatchManager.Instance == null || MatchManager.Instance.IsCombatAllowed)
+            && !_isOwnerReloading
+            && !(IsServerInitialized && _isServerReloading)
+            && !_playerAnim.IsSwappingWeapon
+            && !(_playerController != null && _playerController.IsRagdollIdle)
+            && equippedForFlame != null
+            && equippedForFlame.IsFlameStream
+            && (!equippedForFlame.UsesAmmo
+                || (flameSlotIndex >= 0 && flameSlotIndex < _ownerStates.Length && _ownerStates[flameSlotIndex].currentAmmo > 0));
+        SetLocalFlameStreamActive(shouldFlameStream);
+
         if (!_isFireHeld && !_fireRequested && !_heavyMeleeRequested) return;
         if (_playerHealth != null && _playerHealth.IsDead)
         {
@@ -478,7 +525,14 @@ public class PlayerWeaponController : NetworkBehaviour
 
         if (weaponData.UsesAmmo && _ownerStates[slotIndex].currentAmmo <= 0)
         {
-            Debug.Log($"[PlayerWeaponController] {weaponData.WeaponName} 탄약이 없습니다. (R키로 재장전)");
+            if (weaponData.IsFlameStream)
+            {
+                SetLocalFlameStreamActive(false);
+            }
+            else
+            {
+                Debug.Log($"[PlayerWeaponController] {weaponData.WeaponName} 탄약이 없습니다. (R키로 재장전)");
+            }
             return;
         }
 
@@ -517,6 +571,10 @@ public class PlayerWeaponController : NetworkBehaviour
         {
             _ownerStates[slotIndex].currentAmmo--;
             OnAmmoChanged?.Invoke((EWeaponType)activeSlot, _ownerStates[slotIndex].currentAmmo, _ownerStates[slotIndex].reserveAmmo);
+            if (weaponData.IsFlameStream && _ownerStates[slotIndex].currentAmmo <= 0)
+            {
+                SetLocalFlameStreamActive(false);
+            }
         }
 
         _playerAnim.TriggerAttack(attackVariant);
@@ -657,6 +715,8 @@ public class PlayerWeaponController : NetworkBehaviour
 
     public override void OnStartNetwork()
     {
+        _isFlameStreamActive.OnChange += HandleFlameStreamActiveChanged;
+
         if (_weaponInventory != null)
         {
             _weaponInventory.OnEquippedWeaponChanged += HandleEquippedWeaponChanged;
@@ -666,6 +726,9 @@ public class PlayerWeaponController : NetworkBehaviour
 
     public override void OnStopNetwork()
     {
+        _isFlameStreamActive.OnChange -= HandleFlameStreamActiveChanged;
+        ApplyFlameStreamVisuals(false);
+
         if (_weaponInventory != null)
         {
             _weaponInventory.OnEquippedWeaponChanged -= HandleEquippedWeaponChanged;
@@ -680,7 +743,13 @@ public class PlayerWeaponController : NetworkBehaviour
 
     public override void OnStartClient()
     {
-        if (!IsOwner || _weaponInventory == null || _ownerStates == null) return;
+        if (!IsOwner)
+        {
+            ApplyFlameStreamVisuals(_isFlameStreamActive.Value);
+            return;
+        }
+
+        if (_weaponInventory == null || _ownerStates == null) return;
 
         for (int i = 0; i < _ownerStates.Length; i++)
         {
@@ -706,6 +775,8 @@ public class PlayerWeaponController : NetworkBehaviour
         _isGrenadeAiming = false;
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
+        _localFlameStreamActive = false;
+        ApplyFlameStreamVisuals(false);
         _isOwnerReloading = false;
         _isOwnerShellReloading = false;
         _isPendingShellReloadFire = false;
@@ -836,6 +907,11 @@ public class PlayerWeaponController : NetworkBehaviour
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
         _playerAnim?.SetGrenadeAiming(false);
+        SetLocalFlameStreamActive(false);
+        if (IsServerInitialized && _isFlameStreamActive.Value)
+        {
+            _isFlameStreamActive.Value = false;
+        }
         _isOwnerReloading = false;
         _isOwnerShellReloading = false;
         _isPendingShellReloadFire = false;
@@ -855,7 +931,7 @@ public class PlayerWeaponController : NetworkBehaviour
         EWeaponSlotType activeSlot = _weaponInventory.ActiveSlot;
         string activeWeaponId = _weaponInventory.EquippedWeaponId;
         WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
-        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable) return;
+        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable || weaponData.IsFlameStream) return;
 
         int slotIndex = (int)activeSlot;
         if (slotIndex < 0 || slotIndex >= _ownerStates.Length) return;
@@ -968,7 +1044,7 @@ public class PlayerWeaponController : NetworkBehaviour
         if (_playerController != null && _playerController.IsRagdollIdle) return;
 
         WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
-        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable) return;
+        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable || weaponData.IsFlameStream) return;
         if (_playerAnim.IsSwappingWeapon || !_playerAnim.IsReloadAnimationActive) return;
 
         AudioClip reloadClip = weaponData.GetReloadClip(step);
@@ -986,7 +1062,7 @@ public class PlayerWeaponController : NetworkBehaviour
         if (_playerController != null && _playerController.IsRagdollIdle) return;
 
         WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
-        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable) return;
+        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable || weaponData.IsFlameStream) return;
         if (!_playerAnim.IsDrawAnimationActive) return;
 
         AudioClip drawClip = weaponData.DrawSoundClip;
@@ -1147,6 +1223,98 @@ public class PlayerWeaponController : NetworkBehaviour
         Collider hitCollider = null;
         Vector3 hitPoint = fireOrigin + direction * attackRange;
         Vector3 hitNormal = Vector3.zero;
+
+        // 0단계: 화염방사기 스트림 무기는 벽까지 사거리를 클램프한 뒤 확장 다중 SphereCast + LOS 검증으로 틱 피격을 판정한다.
+        if (!isMelee && weaponData.IsFlameStream)
+        {
+            float effectiveRange = attackRange;
+            int envHits = Physics.RaycastNonAlloc(
+                fireOrigin,
+                direction,
+                _hitBuffer,
+                attackRange,
+                flameObstacleMask,
+                QueryTriggerInteraction.Ignore);
+            if (TryFindClosestNonSelfHit(envHits, out RaycastHit envHit))
+            {
+                effectiveRange = Mathf.Max(0.05f, envHit.distance);
+            }
+
+            _pelletHitTargets.Clear();
+            bool anyFlameHit = false;
+            float startRadius = weaponData.FlameStartRadius;
+            float endRadius = Mathf.Max(startRadius, weaponData.FlameEndRadius);
+            int segmentCount = weaponData.FlameSegmentCount;
+            float segmentLength = effectiveRange / segmentCount;
+
+            for (int s = 0; s < segmentCount; s++)
+            {
+                float tStart = (float)s / segmentCount;
+                float tEnd = (float)(s + 1) / segmentCount;
+                float segRadius = Mathf.Lerp(startRadius, endRadius, tEnd);
+                Vector3 segOrigin = fireOrigin + direction * (effectiveRange * tStart);
+                Vector3 segEnd = fireOrigin + direction * (effectiveRange * tEnd);
+                bool segHitDamageable = false;
+
+                // 구간 시작 구체에 이미 겹쳐 있는 대상 검출 (SphereCast 초기 겹침 무시 보완)
+                int overlapCount = Physics.OverlapSphereNonAlloc(
+                    segOrigin,
+                    segRadius,
+                    _overlapBuffer,
+                    hitLayerMask,
+                    QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < overlapCount; i++)
+                {
+                    if (TryApplyFlameCandidate(
+                        _overlapBuffer[i],
+                        Vector3.zero,
+                        fireOrigin,
+                        direction,
+                        weaponData,
+                        originCorrected,
+                        requireForwardHemisphere: s == 0))
+                    {
+                        segHitDamageable = true;
+                        anyFlameHit = true;
+                    }
+                }
+
+                // 구간 확장 구체 캐스트로 스트림 경로 상 대상 검출
+                int castCount = Physics.SphereCastNonAlloc(
+                    segOrigin,
+                    segRadius,
+                    direction,
+                    _hitBuffer,
+                    segmentLength,
+                    hitLayerMask,
+                    QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < castCount; i++)
+                {
+                    RaycastHit flameHit = _hitBuffer[i];
+                    if (TryApplyFlameCandidate(
+                        flameHit.collider,
+                        flameHit.point,
+                        fireOrigin,
+                        direction,
+                        weaponData,
+                        originCorrected,
+                        requireForwardHemisphere: false))
+                    {
+                        segHitDamageable = true;
+                        anyFlameHit = true;
+                    }
+                }
+
+                RecordShotGizmo(segOrigin, segEnd, segRadius, segHitDamageable);
+                Debug.DrawLine(segOrigin, segEnd, segHitDamageable ? Color.red : new Color(1f, 0.5f, 0f), debugRayDuration);
+            }
+
+            if (anyFlameHit)
+            {
+                NotifyHitConfirmedTargetRpc(Owner);
+            }
+            return;
+        }
 
         // 1단계: 다중 펠릿 무기(샷건)는 5개 고정 탄착군 프리셋을 순환하며 총구에서 다중 Raycast를 일괄 판정한다.
         if (!isMelee && weaponData.IsMultiPellet)
@@ -1498,7 +1666,7 @@ public class PlayerWeaponController : NetworkBehaviour
         if (_isServerReloading) return;
 
         WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
-        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable) return;
+        if (weaponData == null || !weaponData.UsesAmmo || weaponData.IsThrowable || weaponData.IsFlameStream) return;
 
         WeaponSlotState slotState = _weaponInventory.GetSlotState(slot);
         if (slotState.IsEmpty || slotState.CurrentAmmo >= weaponData.MaxAmmo || slotState.ReserveAmmo <= 0) return;
@@ -1620,9 +1788,30 @@ public class PlayerWeaponController : NetworkBehaviour
         }
     }
 
+    /// <summary>소유자 클라이언트의 화염방사기 분사 활성 상태를 서버에서 검증 후 동기화한다.</summary>
+    [ServerRpc]
+    private void SetFlameStreamStateServerRpc(bool active, Channel channel = Channel.Reliable)
+    {
+        bool validated = false;
+        if (active
+            && !(_playerHealth != null && _playerHealth.IsDead)
+            && (MatchManager.Instance == null || MatchManager.Instance.IsCombatAllowed)
+            && !_isServerReloading
+            && _weaponInventory != null)
+        {
+            WeaponDataSO weaponData = _weaponInventory.EquippedWeaponData;
+            WeaponSlotState slotState = _weaponInventory.GetSlotState(_weaponInventory.ActiveSlot);
+            validated = weaponData != null
+                && weaponData.IsFlameStream
+                && (!weaponData.UsesAmmo || slotState.CurrentAmmo > 0);
+        }
+
+        _isFlameStreamActive.Value = validated;
+    }
+
     private static bool IsFirearm(WeaponDataSO weaponData)
     {
-        return weaponData != null && weaponData.UsesAmmo
+        return weaponData != null && weaponData.UsesAmmo && !weaponData.IsFlameStream
             && (weaponData.Category == EWeaponCategory.Primary || weaponData.Category == EWeaponCategory.Secondary);
     }
 
@@ -1661,6 +1850,16 @@ public class PlayerWeaponController : NetworkBehaviour
         _isGrenadeAiming = false;
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
+
+        WeaponDataSO equippedData = _weaponInventory != null ? _weaponInventory.GetWeaponDataById(state.WeaponId) : null;
+        if (equippedData == null || !equippedData.IsFlameStream)
+        {
+            SetLocalFlameStreamActive(false);
+            if (IsServerInitialized && _isFlameStreamActive.Value)
+            {
+                _isFlameStreamActive.Value = false;
+            }
+        }
 
         if (state.Slot != EWeaponSlotType.Melee)
         {
@@ -1713,9 +1912,164 @@ public class PlayerWeaponController : NetworkBehaviour
         OnAmmoChanged?.Invoke((EWeaponType)slot, state.CurrentAmmo, state.ReserveAmmo);
     }
 
+    /// <summary>화염방사기 분사 상태 동기화 값이 변경될 때 로컬/원격 화염 연출을 갱신한다.</summary>
+    private void HandleFlameStreamActiveChanged(bool prev, bool next, bool asServer)
+    {
+        if (asServer) return;
+
+        if (IsOwner)
+        {
+            if (!next && _localFlameStreamActive)
+            {
+                _localFlameStreamActive = false;
+                ApplyFlameStreamVisuals(false);
+            }
+            return;
+        }
+
+        ApplyFlameStreamVisuals(next);
+    }
+
     // ***************************************************************
     // Helpers
     // ***************************************************************
+
+    /// <summary>소유자 측 화염 분사 상태를 갱신하고 변경 시 서버에 동기화를 요청한다.</summary>
+    private void SetLocalFlameStreamActive(bool active)
+    {
+        if (_localFlameStreamActive == active) return;
+
+        _localFlameStreamActive = active;
+        ApplyFlameStreamVisuals(active);
+
+        if (IsSpawned && IsOwner)
+        {
+            SetFlameStreamStateServerRpc(active);
+        }
+    }
+
+    /// <summary>화염 파티클과 루프 사운드의 재생 상태를 <paramref name="active"/>에 맞춘다.</summary>
+    private void ApplyFlameStreamVisuals(bool active)
+    {
+        _playerAnim?.SetFlameStreamActive(active);
+
+        WeaponDataSO weaponData = _weaponInventory != null ? _weaponInventory.EquippedWeaponData : null;
+        AudioClip loopClip = weaponData != null && weaponData.IsFlameStream ? weaponData.FlameLoopClip : null;
+        if (active && loopClip != null && !(_playerHealth != null && _playerHealth.IsDead))
+        {
+            if (_flameLoopAudioSource == null)
+            {
+                _flameLoopAudioSource = gameObject.AddComponent<AudioSource>();
+                _flameLoopAudioSource.playOnAwake = false;
+                _flameLoopAudioSource.loop = true;
+                if (weaponAudioSource != null)
+                {
+                    _flameLoopAudioSource.spatialBlend = weaponAudioSource.spatialBlend;
+                    _flameLoopAudioSource.minDistance = weaponAudioSource.minDistance;
+                    _flameLoopAudioSource.maxDistance = weaponAudioSource.maxDistance;
+                    _flameLoopAudioSource.rolloffMode = weaponAudioSource.rolloffMode;
+                    _flameLoopAudioSource.outputAudioMixerGroup = weaponAudioSource.outputAudioMixerGroup;
+                }
+            }
+
+            if (_flameLoopAudioSource.clip != loopClip)
+            {
+                _flameLoopAudioSource.clip = loopClip;
+            }
+            _flameLoopAudioSource.volume = weaponData.ShotVolume;
+            if (!_flameLoopAudioSource.isPlaying)
+            {
+                _flameLoopAudioSource.Play();
+            }
+        }
+        else if (_flameLoopAudioSource != null && _flameLoopAudioSource.isPlaying)
+        {
+            _flameLoopAudioSource.Stop();
+        }
+    }
+
+    /// <summary>화염 스트림 범위 내 후보 콜라이더의 벽 차단 여부를 검증하고 틱당 1회 데미지를 적용한다.</summary>
+    private bool TryApplyFlameCandidate(
+        Collider col,
+        Vector3 hitPoint,
+        Vector3 fireOrigin,
+        Vector3 direction,
+        WeaponDataSO weaponData,
+        bool originCorrected,
+        bool requireForwardHemisphere)
+    {
+        if (col == null || col.transform.IsChildOf(transform)) return false;
+
+        IDamageable damageable = col.GetComponentInParent<IDamageable>();
+        if (damageable == null || damageable.IsDead || _pelletHitTargets.Contains(damageable)) return false;
+
+        Vector3 samplePoint = hitPoint != Vector3.zero ? hitPoint : GetSafeClosestPoint(col, fireOrigin);
+        Vector3 toSample = samplePoint - fireOrigin;
+        if (requireForwardHemisphere && toSample.sqrMagnitude > 0.0001f && Vector3.Dot(toSample, direction) < -0.1f)
+        {
+            return false;
+        }
+
+        // 총구에서 피격 지점(또는 콜라이더 중심) 사이에 지형/벽 장애물이 있으면 벽 관통 피해를 차단한다.
+        if (IsFlameLosBlocked(fireOrigin, samplePoint, col, damageable))
+        {
+            Vector3 boundsCenter = col.bounds.center;
+            if ((boundsCenter - fireOrigin).sqrMagnitude > weaponData.Range * weaponData.Range
+                || IsFlameLosBlocked(fireOrigin, boundsCenter, col, damageable))
+            {
+                return false;
+            }
+            samplePoint = boundsCenter;
+        }
+
+        float hitDistance = Vector3.Distance(fireOrigin, samplePoint);
+        float finalDamage = weaponData.EvaluateDamage(hitDistance, out int falloffLevel);
+        DamageHitInfo hitInfo = new DamageHitInfo
+        {
+            HitDirection = direction,
+            HitPoint = samplePoint,
+            HasHitPoint = true,
+            IsMelee = false,
+            AttackerObject = NetworkObject
+        };
+        _pelletHitTargets.Add(damageable);
+        damageable.TakeDamage(finalDamage, Owner, in hitInfo);
+
+        if (logDamageFalloffDebug)
+        {
+            string originTag = originCorrected ? " [원점 보정됨]" : string.Empty;
+            Debug.Log($"[PlayerWeaponController] [FlameTick] {name}({weaponData.WeaponName}) 적중 → {col.name} | 사거리: {hitDistance:F2}m | 레벨: Lv.{FormatFalloffLevel(falloffLevel)} | 데미지: {finalDamage:F1}{originTag}");
+        }
+
+        return true;
+    }
+
+    /// <summary><paramref name="origin"/>에서 <paramref name="targetPoint"/> 사이에 화염 차단 장애물이 있는지 검사한다.</summary>
+    private bool IsFlameLosBlocked(Vector3 origin, Vector3 targetPoint, Collider targetCollider, IDamageable targetDamageable)
+    {
+        Vector3 delta = targetPoint - origin;
+        float dist = delta.magnitude;
+        if (dist <= 0.01f) return false;
+
+        int losCount = Physics.RaycastNonAlloc(
+            origin,
+            delta / dist,
+            _flameLosBuffer,
+            dist,
+            flameObstacleMask,
+            QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < losCount; i++)
+        {
+            RaycastHit hit = _flameLosBuffer[i];
+            if (hit.collider == null || hit.transform == null || hit.transform.IsChildOf(transform)) continue;
+            if (hit.collider == targetCollider) continue;
+            if (hit.collider.GetComponentInParent<IDamageable>() == targetDamageable) continue;
+            if (hit.distance < dist - 0.02f) return true;
+        }
+
+        return false;
+    }
 
     /// <summary><see cref="_hitBuffer"/>에서 발사자 본인을 제외한 가장 가까운 충돌 결과를 찾는다.</summary>
     private bool TryFindClosestNonSelfHit(int hitCount, out RaycastHit closestHit)

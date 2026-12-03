@@ -24,6 +24,28 @@ public struct WeaponHandOffset
     public HandOffset offset;
 }
 
+/// <summary>프롭 등뒤 소켓(Chest 본)에 부착하는 연료통·백팩의 로컬 오프셋.</summary>
+[Serializable]
+public struct PropBackAttachmentOffset
+{
+    /// <summary>등뒤 소켓 기준 로컬 위치.</summary>
+    public Vector3 position;
+
+    /// <summary>등뒤 소켓 기준 로컬 오일러 회전각 (도 단위).</summary>
+    public Vector3 rotation;
+
+    /// <summary>등뒤 부착물 로컬 스케일.</summary>
+    public Vector3 scale;
+
+    /// <summary>기본 등뒤 부착물 오프셋.</summary>
+    public static PropBackAttachmentOffset Default => new()
+    {
+        position = new Vector3(0f, -0.1f, -0.25f),
+        rotation = Vector3.zero,
+        scale = Vector3.one
+    };
+}
+
 /// <summary>무기의 손 클립 대신 재생하는 프롭 전용 손 클립.</summary>
 [Serializable]
 public struct HandClipOverride
@@ -111,6 +133,10 @@ public class PropDataSO : ScriptableObject
     [Header("무기별 손 오프셋")]
     [SerializeField] private WeaponHandOffset[] weaponHandOffsets;
 
+    /// <summary>화염방사기 연료통 등 등뒤 부착물을 프롭 체형에 맞춰 배치할 오프셋.</summary>
+    [Header("등뒤 부착물 오프셋")]
+    [SerializeField] private PropBackAttachmentOffset backAttachmentOffset = PropBackAttachmentOffset.Default;
+
     /// <summary><see cref="weaponHandOffsets"/>를 무기로 찾는 해시맵.</summary>
     private readonly Dictionary<WeaponDataSO, HandOffset> _handOffsets = new();
 
@@ -187,6 +213,9 @@ public class PropDataSO : ScriptableObject
     /// <summary>공유 템플릿의 슬롯별 손 무기 오버라이드 기준 클립 목록.</summary>
     public WeaponSlotBaseHandClips[] SlotBaseHandClips =>
         propTemplate != null ? propTemplate.SlotBaseHandClips : Array.Empty<WeaponSlotBaseHandClips>();
+
+    /// <summary>등뒤 부착물(연료통 등) 프롭별 로컬 오프셋.</summary>
+    public PropBackAttachmentOffset BackAttachmentOffset => backAttachmentOffset;
 
     // ***************************************************************
     // ScriptableObject

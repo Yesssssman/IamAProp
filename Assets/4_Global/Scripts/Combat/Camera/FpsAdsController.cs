@@ -144,6 +144,9 @@ public class FpsAdsController : MonoBehaviour
     /// <summary>로컬 1인칭 숨김 대상으로 수집된 몸체 렌더러 목록.</summary>
     private readonly List<BodyRendererRecord> _bodyRenderers = new(4);
 
+    /// <summary>1인칭 정조준 중 함께 숨겨진 등뒤 부착물(연료통 등) 렌더러 목록.</summary>
+    private readonly List<BodyRendererRecord> _backAttachmentRenderers = new(4);
+
     /// <summary>스코프 정조준 중 숨겨진 1인칭 손·무기 렌더러 목록.</summary>
     private readonly List<BodyRendererRecord> _handsRenderers = new(16);
 
@@ -765,6 +768,39 @@ public class FpsAdsController : MonoBehaviour
 
             record.Renderer.enabled = !hidden && record.OriginalEnabled;
         }
+
+        if (hidden)
+        {
+            _backAttachmentRenderers.Clear();
+            GameObject backAttachment = _localPlayerAnim != null ? _localPlayerAnim.CurrentBackAttachment : null;
+            if (backAttachment != null)
+            {
+                Renderer[] attachRenderers = backAttachment.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < attachRenderers.Length; i++)
+                {
+                    Renderer r = attachRenderers[i];
+                    if (r == null) continue;
+
+                    _backAttachmentRenderers.Add(new BodyRendererRecord
+                    {
+                        Renderer = r,
+                        OriginalEnabled = r.enabled,
+                        OriginalShadowMode = r.shadowCastingMode
+                    });
+                    r.enabled = false;
+                }
+            }
+            return;
+        }
+
+        for (int i = 0; i < _backAttachmentRenderers.Count; i++)
+        {
+            BodyRendererRecord record = _backAttachmentRenderers[i];
+            if (record.Renderer == null) continue;
+
+            record.Renderer.enabled = record.OriginalEnabled;
+        }
+        _backAttachmentRenderers.Clear();
     }
 
     /// <summary>1인칭 정조준 중 손·장착 무기의 자체 그림자 투사를 끄거나 원본 모드로 복원한다.</summary>

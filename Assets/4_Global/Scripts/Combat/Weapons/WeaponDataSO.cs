@@ -362,6 +362,31 @@ public class WeaponDataSO : ScriptableObject
     [Header("이펙트")]
     [SerializeField] private EjectedCasing casingPrefab;
 
+    /// <summary>화염방사기 등 연속 스트림 다중 SphereCast 틱 판정 무기 여부.</summary>
+    [Header("화염방사기 / 연속 스트림 설정")]
+    [SerializeField] private bool isFlameStream;
+
+    /// <summary>연속 화염 스트림 시작 구간(총구 근처)의 구체 판정 반지름 (미터).</summary>
+    [Min(0.01f)]
+    [SerializeField] private float flameStartRadius = 0.15f;
+
+    /// <summary>연속 화염 스트림 최대 사거리 끝단의 구체 판정 반지름 (미터).</summary>
+    [Min(0.01f)]
+    [SerializeField] private float flameEndRadius = 0.65f;
+
+    /// <summary>연속 화염 스트림 사거리를 분할해 판정할 다중 <c>SphereCast</c> 구간 수.</summary>
+    [Range(1, 8)]
+    [SerializeField] private int flameSegmentCount = 4;
+
+    /// <summary>총구(<c>MuzzlePoint</c>)에 부착해 발사 유지 동안 재생할 화염 파티클 프리팹.</summary>
+    [SerializeField] private GameObject flameStreamVfxPrefab;
+
+    /// <summary>장착 시 플레이어 등뒤 소켓에 부착할 연료통 등 백팩 프리팹.</summary>
+    [SerializeField] private GameObject backAttachmentPrefab;
+
+    /// <summary>화염 스트림 발사 유지 중 루프 재생할 오디오 클립 (선택).</summary>
+    [SerializeField] private AudioClip flameLoopClip;
+
     /// <summary>투척 시 서버에서 스폰할 네트워크 수류탄 프리팹.</summary>
     [Header("투척무기 설정")]
     [SerializeField] private NetworkGrenade grenadePrefab;
@@ -647,6 +672,27 @@ public class WeaponDataSO : ScriptableObject
 
     /// <summary>로컬 소유자 발사 시 물리 풀에서 배출할 탄피 <see cref="EjectedCasing"/> 프리팹.</summary>
     public EjectedCasing CasingPrefab => casingPrefab;
+
+    /// <summary>화염방사기 등 연속 스트림 다중 SphereCast 틱 판정 무기 여부.</summary>
+    public bool IsFlameStream => isFlameStream;
+
+    /// <summary>연속 화염 스트림 시작 구간 구체 판정 반지름 (미터).</summary>
+    public float FlameStartRadius => flameStartRadius;
+
+    /// <summary>연속 화염 스트림 최대 사거리 끝단 구체 판정 반지름 (미터).</summary>
+    public float FlameEndRadius => flameEndRadius;
+
+    /// <summary>연속 화염 스트림 다중 <c>SphereCast</c> 분할 구간 수.</summary>
+    public int FlameSegmentCount => Mathf.Max(1, flameSegmentCount);
+
+    /// <summary>총구에 부착할 화염 스트림 파티클 프리팹.</summary>
+    public GameObject FlameStreamVfxPrefab => flameStreamVfxPrefab;
+
+    /// <summary>장착 시 등뒤 소켓에 부착할 백팩/연료통 프리팹.</summary>
+    public GameObject BackAttachmentPrefab => backAttachmentPrefab;
+
+    /// <summary>화염 스트림 발사 유지 중 루프 재생할 오디오 클립.</summary>
+    public AudioClip FlameLoopClip => flameLoopClip;
 
     /// <summary>투척무기 카테고리 여부.</summary>
     public bool IsThrowable => category == EWeaponCategory.Throwable;
