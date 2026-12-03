@@ -12,8 +12,6 @@ public sealed class InGameShotVfx : MonoBehaviour
     [SerializeField, Min(0.01f)] private float tracerLifetime = 0.075f;
     [SerializeField, Min(0.01f)] private float missTracerDistance = 8f;
     [SerializeField, Min(0.01f)] private float missTracerLifetime = 0.12f;
-    [SerializeField] private GameObject impactMarkPrefab;
-    [SerializeField, Min(0.001f)] private float decalSurfaceOffset = 0.006f;
 
     private static readonly Dictionary<Scene, InGameShotVfx> ByScene = new();
     private Scene _scene;
@@ -51,11 +49,11 @@ public sealed class InGameShotVfx : MonoBehaviour
             StartCoroutine(AnimateTracer(line, origin, delta / distance, travelDistance, lifetime));
         }
 
-        if (impactMarkPrefab == null || impactNormal.sqrMagnitude < 0.01f) return;
+        if (!hasImpact || impactNormal.sqrMagnitude < 0.01f) return;
 
-        Vector3 surfaceNormal = impactNormal.normalized;
-        Instantiate(impactMarkPrefab, end + surfaceNormal * decalSurfaceOffset,
-            Quaternion.FromToRotation(Vector3.forward, surfaceNormal), transform);
+        InGameProjectedImpactDecals projectedDecals = InGameProjectedImpactDecals.ForScene(_scene);
+        if (projectedDecals != null)
+            projectedDecals.PlayImpact(end, impactNormal.normalized);
     }
 
     private IEnumerator AnimateTracer(LineRenderer line, Vector3 origin, Vector3 direction, float distance, float lifetime)
