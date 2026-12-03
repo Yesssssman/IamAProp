@@ -24,21 +24,21 @@ public struct WeaponHandOffset
     public HandOffset offset;
 }
 
-/// <summary>프롭 등뒤 소켓(Chest 본)에 부착하는 연료통·백팩의 로컬 오프셋.</summary>
+/// <summary>프롭 몸통 본(Chest 본 등)에 부착하는 오브젝트의 로컬 오프셋.</summary>
 [Serializable]
-public struct PropBackAttachmentOffset
+public struct PropBoneOffset
 {
-    /// <summary>등뒤 소켓 기준 로컬 위치.</summary>
+    /// <summary>본 기준 로컬 위치.</summary>
     public Vector3 position;
 
-    /// <summary>등뒤 소켓 기준 로컬 오일러 회전각 (도 단위).</summary>
+    /// <summary>본 기준 로컬 오일러 회전각 (도 단위).</summary>
     public Vector3 rotation;
 
-    /// <summary>등뒤 부착물 로컬 스케일.</summary>
+    /// <summary>로컬 스케일.</summary>
     public Vector3 scale;
 
     /// <summary>기본 등뒤 부착물 오프셋.</summary>
-    public static PropBackAttachmentOffset Default => new()
+    public static PropBoneOffset Default => new()
     {
         position = new Vector3(0f, -0.1f, -0.25f),
         rotation = Vector3.zero,
@@ -135,7 +135,11 @@ public class PropDataSO : ScriptableObject
 
     /// <summary>화염방사기 연료통 등 등뒤 부착물을 프롭 체형에 맞춰 배치할 오프셋.</summary>
     [Header("등뒤 부착물 오프셋")]
-    [SerializeField] private PropBackAttachmentOffset backAttachmentOffset = PropBackAttachmentOffset.Default;
+    [SerializeField] private PropBoneOffset backAttachmentOffset = PropBoneOffset.Default;
+
+    /// <summary>몸통 <c>Chest</c> 본 아래에 두는 정적 프롭 메시의 로컬 오프셋.</summary>
+    [Header("프롭 메시 오프셋")]
+    [SerializeField] private PropBoneOffset propMeshOffset = new() { scale = Vector3.one };
 
     /// <summary><see cref="weaponHandOffsets"/>를 무기로 찾는 해시맵.</summary>
     private readonly Dictionary<WeaponDataSO, HandOffset> _handOffsets = new();
@@ -215,7 +219,10 @@ public class PropDataSO : ScriptableObject
         propTemplate != null ? propTemplate.SlotBaseHandClips : Array.Empty<WeaponSlotBaseHandClips>();
 
     /// <summary>등뒤 부착물(연료통 등) 프롭별 로컬 오프셋.</summary>
-    public PropBackAttachmentOffset BackAttachmentOffset => backAttachmentOffset;
+    public PropBoneOffset BackAttachmentOffset => backAttachmentOffset;
+
+    /// <summary>몸통 <c>Chest</c> 본 기준 정적 프롭 메시의 로컬 오프셋.</summary>
+    public PropBoneOffset PropMeshOffset => propMeshOffset;
 
     // ***************************************************************
     // ScriptableObject
@@ -239,6 +246,13 @@ public class PropDataSO : ScriptableObject
     public HandOffset GetHandOffset(WeaponDataSO weapon)
     {
         return weapon != null && _handOffsets.TryGetValue(weapon, out HandOffset offset) ? offset : default;
+    }
+
+    /// <summary><paramref name="propMesh"/>를 <see cref="PropMeshOffset"/> 위치에 둔다.</summary>
+    public void ApplyPropMeshOffset(Transform propMesh)
+    {
+        propMesh.SetLocalPositionAndRotation(propMeshOffset.position, Quaternion.Euler(propMeshOffset.rotation));
+        propMesh.localScale = propMeshOffset.scale;
     }
 
     /// <summary><paramref name="clip"/> 대신 재생할 프롭 전용 손 클립을 반환한다. 없으면 <paramref name="clip"/>.</summary>

@@ -27,6 +27,9 @@ public abstract class PropAnimBase : NetworkBehaviour, IPropAnimController
     /// <summary>무기 및 탄창 장착을 관리하는 <see cref="HandScript"/> 컴포넌트.</summary>
     [SerializeField] protected HandScript handScript;
 
+    /// <summary>몸통 <c>Chest</c> 본 아래의 정적 프롭 메시. 없으면 null.</summary>
+    [SerializeField] private Transform propMesh;
+
     /// <summary>이동 속력 및 상태를 제공하는 <see cref="IPropEntity"/> 컴포넌트.</summary>
     protected IPropEntity _propEntity;
 
@@ -145,6 +148,11 @@ public abstract class PropAnimBase : NetworkBehaviour, IPropAnimController
 
         if (propData != null)
         {
+            if (propMesh != null)
+            {
+                propData.ApplyPropMeshOffset(propMesh);
+            }
+
             _bodyWeaponControllers = propData.CreateBodyControllers();
             _handOverrideController = propData.CreateHandController();
 

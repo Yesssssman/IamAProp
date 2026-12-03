@@ -487,22 +487,22 @@ MonoBehaviour:
     cellSize: {x: 2.5, y: 3.5}
     labelOffset: {x: 0, y: 0.01, z: 1.5}
     clips:
-    - clip: {fileID: -2725499644044485199, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -6931066230946884766, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 1
       pairedHandClip: {fileID: 0}
-    - clip: {fileID: -7727173275496773070, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: 9017155686267003285, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 1
       pairedHandClip: {fileID: 0}
-    - clip: {fileID: 4111455951213948253, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: 6318129424140981062, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 2
       pairedHandClip: {fileID: 1646884068010633961, guid: c797c72bf6710cd478cc1d3b4414c4c3, type: 3}
-    - clip: {fileID: 5623534643051850317, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -8072880732104376058, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 0
       pairedHandClip: {fileID: -1513343706981453816, guid: c797c72bf6710cd478cc1d3b4414c4c3, type: 3}
-    - clip: {fileID: -2626643627790658621, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -3843222702384925077, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 0
       pairedHandClip: {fileID: -2018133050434979395, guid: c797c72bf6710cd478cc1d3b4414c4c3, type: 3}
-    - clip: {fileID: 2789470803197123464, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -4545021667044871328, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 3
       pairedHandClip: {fileID: 0}
     handClipOverrides:
@@ -521,22 +521,22 @@ MonoBehaviour:
     cellSize: {x: 2.5, y: 3.5}
     labelOffset: {x: 0, y: 0.01, z: 1.5}
     clips:
-    - clip: {fileID: -2725499644044485199, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -6931066230946884766, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 1
       pairedHandClip: {fileID: 0}
-    - clip: {fileID: -7727173275496773070, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: 9017155686267003285, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 1
       pairedHandClip: {fileID: 0}
-    - clip: {fileID: 4111455951213948253, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: 6318129424140981062, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 2
       pairedHandClip: {fileID: 4282514962311727445, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
-    - clip: {fileID: 5623534643051850317, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -8072880732104376058, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 0
       pairedHandClip: {fileID: -5179997930959157311, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
-    - clip: {fileID: -2626643627790658621, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    - clip: {fileID: -3843222702384925077, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
       stance: 0
       pairedHandClip: {fileID: 1187985394866046299, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
-    - clip: {fileID: 8154958912171816115, guid: 9d41c64855549bd4b94136de1ac64cac, type: 3}
+    - clip: {fileID: -902151870107767595, guid: 159fe400c6cd47b438f1885f4c9c7e0e, type: 3}
       stance: 3
       pairedHandClip: {fileID: 0}
     handClipOverrides:

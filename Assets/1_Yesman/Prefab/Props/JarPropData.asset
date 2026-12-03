@@ -31,23 +31,23 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   bodyClips:
-    hideClip: {fileID: 8154958912171816115, guid: 9d41c64855549bd4b94136de1ac64cac, type: 3}
-    runClip: {fileID: 4111455951213948253, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    jumpClip: {fileID: 5623534643051850317, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    fallClip: {fileID: -2626643627790658621, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimIdleClip: {fileID: -2725499644044485199, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunClip: {fileID: -7727173275496773070, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunBackwardClip: {fileID: -2415587212354339511, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunBackwardLeftClip: {fileID: 1524812819780399177, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunBackwardRightClip: {fileID: -6577564407517404948, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunForwardLeftClip: {fileID: 3887405135237304382, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunForwardRightClip: {fileID: -1992894103249247365, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunLeftClip: {fileID: -4865557963820777358, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    aimRunRightClip: {fileID: -691212122336126430, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    hit1Clip: {fileID: 3169551658750593100, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    hit2Clip: {fileID: 7986996036552594245, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    hit3Clip: {fileID: -741816088663239696, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
-    hit4Clip: {fileID: -4000875841930765055, guid: d81713e13f6b3b348a8d4a3e282d9933, type: 3}
+    hideClip: {fileID: -902151870107767595, guid: 159fe400c6cd47b438f1885f4c9c7e0e, type: 3}
+    runClip: {fileID: 6318129424140981062, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    jumpClip: {fileID: -8072880732104376058, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    fallClip: {fileID: -3843222702384925077, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimIdleClip: {fileID: -6931066230946884766, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunClip: {fileID: 9017155686267003285, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunBackwardClip: {fileID: -7048954577265302364, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunBackwardLeftClip: {fileID: -103492272736786297, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunBackwardRightClip: {fileID: 3303150376963929996, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunForwardLeftClip: {fileID: -6248475767274830014, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunForwardRightClip: {fileID: 8432076619368150592, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunLeftClip: {fileID: -4276549551064520005, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunRightClip: {fileID: 1426202155499320971, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit1Clip: {fileID: -1924398946434658307, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit2Clip: {fileID: -695472746743741116, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit3Clip: {fileID: 6458414660853700160, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit4Clip: {fileID: -3547061077160676926, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
   unarmedHandClips:
     idleClip: {fileID: 0}
     runClip: {fileID: 4282514962311727445, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
@@ -103,5 +103,9 @@ MonoBehaviour:
       rotation: {x: 1.5796955, y: 0.00038927697, z: -0.00018876063}
   backAttachmentOffset:
     position: {x: 0, y: -0.341, z: -0.382}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  propMeshOffset:
+    position: {x: -0, y: -0.357, z: -0.004}
     rotation: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}

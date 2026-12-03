@@ -1160,9 +1160,9 @@ public class PlayerAnim : PropAnimBase
                 if (weaponData.BackAttachmentPrefab != null && _backAttachmentSocket != null)
                 {
                     GameObject backAttachment = Instantiate(weaponData.BackAttachmentPrefab, _backAttachmentSocket, false);
-                    PropBackAttachmentOffset backOffset = propData != null
+                    PropBoneOffset backOffset = propData != null
                         ? propData.BackAttachmentOffset
-                        : PropBackAttachmentOffset.Default;
+                        : PropBoneOffset.Default;
                     backAttachment.transform.SetLocalPositionAndRotation(
                         backOffset.position,
                         Quaternion.Euler(backOffset.rotation));
