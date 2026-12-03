@@ -5,3 +5,10 @@ DefaultImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 258453
+  packageName: Low Poly FPS Map Lite
+  packageVersion: 1.0
+  assetPath: Assets/LowPolyFPSLite/Scenes/LowPolyFPS_Lite_Demo.unity
+  uploadId: 598300

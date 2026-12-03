@@ -100,3 +100,10 @@ ModelImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 258453
+  packageName: Low Poly FPS Map Lite
+  packageVersion: 1.0
+  assetPath: Assets/LowPolyFPSLite/Models/Wall_02.fbx
+  uploadId: 598300
