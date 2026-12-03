@@ -30,6 +30,9 @@ public class AnimationPreviewStage : MonoBehaviour
         /// <summary><see cref="PlayerScript"/>와 <see cref="HandScript"/>를 가진 프롭 프리팹.</summary>
         public GameObject prefab;
 
+        /// <summary>이 프롭을 스테이지에 배치하는지 여부.</summary>
+        public bool show = true;
+
         /// <summary>무기별 손 오프셋을 가진 프롭 데이터.</summary>
         public PropDataSO propData;
 
@@ -82,6 +85,9 @@ public class AnimationPreviewStage : MonoBehaviour
     {
         public GameObject prefab;
 
+        /// <summary>이 무기를 든 프롭을 스테이지에 배치하는지 여부.</summary>
+        public bool show = true;
+
         /// <summary>손 오프셋을 찾을 때 쓰는 무기 데이터. 없으면 null.</summary>
         public WeaponDataSO weaponData;
 
@@ -122,13 +128,18 @@ public class AnimationPreviewStage : MonoBehaviour
 
         foreach (Prop prop in props)
         {
+            if (!prop.show)
+            {
+                continue;
+            }
+
             foreach (PropClip propClip in prop.clips)
             {
                 int column = 0;
 
                 foreach (Weapon weapon in weapons)
                 {
-                    if (propClip.stance == Stance.Unarmed ||
+                    if (!weapon.show || propClip.stance == Stance.Unarmed ||
                         propClip.stance != Stance.Any && propClip.stance == Stance.Aim != weapon.aims)
                     {
                         continue;
