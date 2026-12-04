@@ -384,8 +384,27 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>장착 시 플레이어 등뒤 소켓에 부착할 연료통 등 백팩 프리팹.</summary>
     [SerializeField] private GameObject backAttachmentPrefab;
 
-    /// <summary>화염 스트림 발사 유지 중 루프 재생할 오디오 클립 (선택).</summary>
+    /// <summary>화염 스트림 발사 유지 중 모든 클라이언트에 루프 재생할 오디오 클립 (선택).</summary>
     [SerializeField] private AudioClip flameLoopClip;
+
+    /// <summary>화염 스트림 상시 루프 사운드 볼륨 배율.</summary>
+    [Range(0f, 1f)]
+    [SerializeField] private float flameLoopVolume = 1f;
+
+    /// <summary>화염 스트림 종료 시 사운드 페이드아웃 시간 (초 단위).</summary>
+    [Min(0f)]
+    [SerializeField] private float flameFadeOutDuration = 0.12f;
+
+    /// <summary>화염 스트림 최초 분출 시 모든 클라이언트에 1회 강조 재생할 점화 오디오 클립 (선택).</summary>
+    [SerializeField] private AudioClip flameAccentClip;
+
+    /// <summary>화염 최초 분출 강조 사운드 볼륨 배율.</summary>
+    [Range(0f, 1f)]
+    [SerializeField] private float flameAccentVolume = 1f;
+
+    /// <summary>짧은 연타 시 최초 분출 강조 사운드가 과도하게 반복되지 않도록 막는 최소 재재생 간격 (초, 0이면 매 분출마다 재생).</summary>
+    [Min(0f)]
+    [SerializeField] private float flameAccentCooldown = 0.8f;
 
     /// <summary>투척 시 서버에서 스폰할 네트워크 수류탄 프리팹.</summary>
     [Header("투척무기 설정")]
@@ -691,8 +710,23 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>장착 시 등뒤 소켓에 부착할 백팩/연료통 프리팹.</summary>
     public GameObject BackAttachmentPrefab => backAttachmentPrefab;
 
-    /// <summary>화염 스트림 발사 유지 중 루프 재생할 오디오 클립.</summary>
+    /// <summary>화염 스트림 발사 유지 중 모든 클라이언트에 루프 재생할 오디오 클립.</summary>
     public AudioClip FlameLoopClip => flameLoopClip;
+
+    /// <summary>화염 스트림 상시 루프 사운드 볼륨 배율.</summary>
+    public float FlameLoopVolume => flameLoopVolume;
+
+    /// <summary>화염 스트림 종료 시 사운드 페이드아웃 시간 (초 단위).</summary>
+    public float FlameFadeOutDuration => flameFadeOutDuration;
+
+    /// <summary>화염 스트림 최초 분출 시 모든 클라이언트에 강조 재생할 오디오 클립.</summary>
+    public AudioClip FlameAccentClip => flameAccentClip;
+
+    /// <summary>화염 최초 분출 강조 사운드 볼륨 배율.</summary>
+    public float FlameAccentVolume => flameAccentVolume;
+
+    /// <summary>최초 분출 강조 사운드의 최소 재재생 간격 (초 단위).</summary>
+    public float FlameAccentCooldown => flameAccentCooldown;
 
     /// <summary>투척무기 카테고리 여부.</summary>
     public bool IsThrowable => category == EWeaponCategory.Throwable;

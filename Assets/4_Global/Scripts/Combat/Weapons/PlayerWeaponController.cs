@@ -100,6 +100,24 @@ public class PlayerWeaponController : NetworkBehaviour
     /// <summary>화염방사기 분사 루프 사운드 재생 전용 오디오 소스.</summary>
     private AudioSource _flameLoopAudioSource;
 
+    /// <summary>화염방사기 최초 분출 강조 사운드 재생 전용 오디오 소스.</summary>
+    private AudioSource _flameAccentAudioSource;
+
+    /// <summary>화염 루프 사운드가 페이드아웃 중인지 여부.</summary>
+    private bool _isFlameLoopFadingOut;
+
+    /// <summary>화염 루프 사운드의 초당 페이드아웃 볼륨 감소량.</summary>
+    private float _flameLoopFadeRate;
+
+    /// <summary>화염 최초 분출 강조 사운드가 페이드아웃 중인지 여부.</summary>
+    private bool _isFlameAccentFadingOut;
+
+    /// <summary>화염 최초 분출 강조 사운드의 초당 페이드아웃 볼륨 감소량.</summary>
+    private float _flameAccentFadeRate;
+
+    /// <summary>다음 화염 최초 분출 강조 사운드 재생이 허용되는 시각 (<see cref="Time.time"/> 기준).</summary>
+    private float _nextFlameAccentTime;
+
     /// <summary>로컬 소유자 화면에 수류탄 포물선 궤적을 표시하는 컴포넌트.</summary>
     private GrenadeTrajectoryPreview _trajectoryPreview;
 
@@ -361,6 +379,46 @@ public class PlayerWeaponController : NetworkBehaviour
             }
         }
 
+        if (_isFlameLoopFadingOut && _flameLoopAudioSource != null)
+        {
+            if (!_flameLoopAudioSource.isPlaying)
+            {
+                _isFlameLoopFadingOut = false;
+            }
+            else
+            {
+                _flameLoopAudioSource.volume = Mathf.MoveTowards(
+                    _flameLoopAudioSource.volume,
+                    0f,
+                    _flameLoopFadeRate * Time.deltaTime);
+                if (_flameLoopAudioSource.volume <= 0.0001f)
+                {
+                    _flameLoopAudioSource.Stop();
+                    _isFlameLoopFadingOut = false;
+                }
+            }
+        }
+
+        if (_isFlameAccentFadingOut && _flameAccentAudioSource != null)
+        {
+            if (!_flameAccentAudioSource.isPlaying)
+            {
+                _isFlameAccentFadingOut = false;
+            }
+            else
+            {
+                _flameAccentAudioSource.volume = Mathf.MoveTowards(
+                    _flameAccentAudioSource.volume,
+                    0f,
+                    _flameAccentFadeRate * Time.deltaTime);
+                if (_flameAccentAudioSource.volume <= 0.0001f)
+                {
+                    _flameAccentAudioSource.Stop();
+                    _isFlameAccentFadingOut = false;
+                }
+            }
+        }
+
         if (IsServerInitialized && _isFlameStreamActive.Value)
         {
             WeaponDataSO serverWeaponData = _weaponInventory.EquippedWeaponData;
@@ -570,8 +628,9 @@ public class PlayerWeaponController : NetworkBehaviour
         if (weaponData.UsesAmmo)
         {
             _ownerStates[slotIndex].currentAmmo--;
-            OnAmmoChanged?.Invoke((EWeaponType)activeSlot, _ownerStates[slotIndex].currentAmmo, _ownerStates[slotIndex].reserveAmmo);
-            if (weaponData.IsFlameStream && _ownerStates[slotIndex].currentAmmo <= 0)
+            int remainingAmmo = _ownerStates[slotIndex].currentAmmo;
+            OnAmmoChanged?.Invoke((EWeaponType)activeSlot, remainingAmmo, _ownerStates[slotIndex].reserveAmmo);
+            if (weaponData.IsFlameStream && remainingAmmo <= 0)
             {
                 SetLocalFlameStreamActive(false);
             }
@@ -727,7 +786,8 @@ public class PlayerWeaponController : NetworkBehaviour
     public override void OnStopNetwork()
     {
         _isFlameStreamActive.OnChange -= HandleFlameStreamActiveChanged;
-        ApplyFlameStreamVisuals(false);
+        _nextFlameAccentTime = 0f;
+        ApplyFlameStreamVisuals(false, immediateStop: true);
 
         if (_weaponInventory != null)
         {
@@ -745,7 +805,7 @@ public class PlayerWeaponController : NetworkBehaviour
     {
         if (!IsOwner)
         {
-            ApplyFlameStreamVisuals(_isFlameStreamActive.Value);
+            ApplyFlameStreamVisuals(_isFlameStreamActive.Value, playAccent: false);
             return;
         }
 
@@ -776,7 +836,8 @@ public class PlayerWeaponController : NetworkBehaviour
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
         _localFlameStreamActive = false;
-        ApplyFlameStreamVisuals(false);
+        _nextFlameAccentTime = 0f;
+        ApplyFlameStreamVisuals(false, immediateStop: true);
         _isOwnerReloading = false;
         _isOwnerShellReloading = false;
         _isPendingShellReloadFire = false;
@@ -907,7 +968,7 @@ public class PlayerWeaponController : NetworkBehaviour
         _grenadeAimCanceled = false;
         _trajectoryPreview?.HideTrajectory();
         _playerAnim?.SetGrenadeAiming(false);
-        SetLocalFlameStreamActive(false);
+        SetLocalFlameStreamActive(false, immediateStop: true);
         if (IsServerInitialized && _isFlameStreamActive.Value)
         {
             _isFlameStreamActive.Value = false;
@@ -1854,7 +1915,7 @@ public class PlayerWeaponController : NetworkBehaviour
         WeaponDataSO equippedData = _weaponInventory != null ? _weaponInventory.GetWeaponDataById(state.WeaponId) : null;
         if (equippedData == null || !equippedData.IsFlameStream)
         {
-            SetLocalFlameStreamActive(false);
+            SetLocalFlameStreamActive(false, immediateStop: true);
             if (IsServerInitialized && _isFlameStreamActive.Value)
             {
                 _isFlameStreamActive.Value = false;
@@ -1927,7 +1988,7 @@ public class PlayerWeaponController : NetworkBehaviour
             return;
         }
 
-        ApplyFlameStreamVisuals(next);
+        ApplyFlameStreamVisuals(next, playAccent: !prev && next);
     }
 
     // ***************************************************************
@@ -1935,12 +1996,19 @@ public class PlayerWeaponController : NetworkBehaviour
     // ***************************************************************
 
     /// <summary>소유자 측 화염 분사 상태를 갱신하고 변경 시 서버에 동기화를 요청한다.</summary>
-    private void SetLocalFlameStreamActive(bool active)
+    private void SetLocalFlameStreamActive(bool active, bool immediateStop = false)
     {
-        if (_localFlameStreamActive == active) return;
+        if (_localFlameStreamActive == active)
+        {
+            if (!active && immediateStop)
+            {
+                ApplyFlameStreamVisuals(false, immediateStop: true);
+            }
+            return;
+        }
 
         _localFlameStreamActive = active;
-        ApplyFlameStreamVisuals(active);
+        ApplyFlameStreamVisuals(active, immediateStop, playAccent: active);
 
         if (IsSpawned && IsOwner)
         {
@@ -1948,44 +2016,103 @@ public class PlayerWeaponController : NetworkBehaviour
         }
     }
 
-    /// <summary>화염 파티클과 루프 사운드의 재생 상태를 <paramref name="active"/>에 맞춘다.</summary>
-    private void ApplyFlameStreamVisuals(bool active)
+    /// <summary>화염 파티클과 루프/최초 분출 강조 사운드의 재생 상태를 <paramref name="active"/>에 맞춘다.</summary>
+    private void ApplyFlameStreamVisuals(bool active, bool immediateStop = false, bool playAccent = false)
     {
         _playerAnim?.SetFlameStreamActive(active);
 
         WeaponDataSO weaponData = _weaponInventory != null ? _weaponInventory.EquippedWeaponData : null;
-        AudioClip loopClip = weaponData != null && weaponData.IsFlameStream ? weaponData.FlameLoopClip : null;
-        if (active && loopClip != null && !(_playerHealth != null && _playerHealth.IsDead))
+        bool canPlayFlameAudio = active
+            && weaponData != null
+            && weaponData.IsFlameStream
+            && !(_playerHealth != null && _playerHealth.IsDead);
+
+        if (canPlayFlameAudio)
         {
-            if (_flameLoopAudioSource == null)
+            AudioClip loopClip = weaponData.FlameLoopClip;
+            if (loopClip != null)
             {
-                _flameLoopAudioSource = gameObject.AddComponent<AudioSource>();
-                _flameLoopAudioSource.playOnAwake = false;
-                _flameLoopAudioSource.loop = true;
-                if (weaponAudioSource != null)
+                if (_flameLoopAudioSource == null)
                 {
-                    _flameLoopAudioSource.spatialBlend = weaponAudioSource.spatialBlend;
-                    _flameLoopAudioSource.minDistance = weaponAudioSource.minDistance;
-                    _flameLoopAudioSource.maxDistance = weaponAudioSource.maxDistance;
-                    _flameLoopAudioSource.rolloffMode = weaponAudioSource.rolloffMode;
-                    _flameLoopAudioSource.outputAudioMixerGroup = weaponAudioSource.outputAudioMixerGroup;
+                    _flameLoopAudioSource = CreateFlameAudioSource(loop: true);
+                }
+
+                if (_flameLoopAudioSource.clip != loopClip)
+                {
+                    _flameLoopAudioSource.clip = loopClip;
+                }
+                _flameLoopAudioSource.volume = weaponData.FlameLoopVolume;
+                _isFlameLoopFadingOut = false;
+                if (!_flameLoopAudioSource.isPlaying)
+                {
+                    _flameLoopAudioSource.Play();
                 }
             }
 
-            if (_flameLoopAudioSource.clip != loopClip)
+            AudioClip accentClip = weaponData.FlameAccentClip;
+            if (playAccent && accentClip != null && Time.time >= _nextFlameAccentTime)
             {
-                _flameLoopAudioSource.clip = loopClip;
-            }
-            _flameLoopAudioSource.volume = weaponData.ShotVolume;
-            if (!_flameLoopAudioSource.isPlaying)
-            {
-                _flameLoopAudioSource.Play();
+                _nextFlameAccentTime = Time.time + weaponData.FlameAccentCooldown;
+                if (_flameAccentAudioSource == null)
+                {
+                    _flameAccentAudioSource = CreateFlameAudioSource(loop: false);
+                }
+
+                _flameAccentAudioSource.clip = accentClip;
+                _flameAccentAudioSource.volume = weaponData.FlameAccentVolume;
+                _isFlameAccentFadingOut = false;
+                _flameAccentAudioSource.Play();
             }
         }
-        else if (_flameLoopAudioSource != null && _flameLoopAudioSource.isPlaying)
+        else
         {
-            _flameLoopAudioSource.Stop();
+            float fadeDuration = !immediateStop && weaponData != null ? weaponData.FlameFadeOutDuration : 0f;
+
+            if (_flameLoopAudioSource != null && _flameLoopAudioSource.isPlaying)
+            {
+                if (fadeDuration > 0f)
+                {
+                    _isFlameLoopFadingOut = true;
+                    _flameLoopFadeRate = Mathf.Max(0.01f, _flameLoopAudioSource.volume) / fadeDuration;
+                }
+                else
+                {
+                    _flameLoopAudioSource.Stop();
+                    _isFlameLoopFadingOut = false;
+                }
+            }
+
+            if (_flameAccentAudioSource != null && _flameAccentAudioSource.isPlaying)
+            {
+                if (fadeDuration > 0f)
+                {
+                    _isFlameAccentFadingOut = true;
+                    _flameAccentFadeRate = Mathf.Max(0.01f, _flameAccentAudioSource.volume) / fadeDuration;
+                }
+                else
+                {
+                    _flameAccentAudioSource.Stop();
+                    _isFlameAccentFadingOut = false;
+                }
+            }
         }
+    }
+
+    /// <summary>기존 <see cref="weaponAudioSource"/>의 3D 공간 감쇠와 믹서 설정을 복사한 화염 전용 오디오 소스를 생성한다.</summary>
+    private AudioSource CreateFlameAudioSource(bool loop)
+    {
+        AudioSource source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = loop;
+        if (weaponAudioSource != null)
+        {
+            source.spatialBlend = weaponAudioSource.spatialBlend;
+            source.minDistance = weaponAudioSource.minDistance;
+            source.maxDistance = weaponAudioSource.maxDistance;
+            source.rolloffMode = weaponAudioSource.rolloffMode;
+            source.outputAudioMixerGroup = weaponAudioSource.outputAudioMixerGroup;
+        }
+        return source;
     }
 
     /// <summary>화염 스트림 범위 내 후보 콜라이더의 벽 차단 여부를 검증하고 틱당 1회 데미지를 적용한다.</summary>

@@ -107,7 +107,12 @@ MonoBehaviour:
   flameSegmentCount: 4
   flameStreamVfxPrefab: {fileID: 5070149688480818492, guid: 0c51caca8e9cb45f09f41ac0abe33dc0, type: 3}
   backAttachmentPrefab: {fileID: 1621112105482676731, guid: 2a59f38eb9ec2407b8eca6290bc773aa, type: 3}
-  flameLoopClip: {fileID: 0}
+  flameLoopClip: {fileID: 8300000, guid: 115422d38e74445f191c20c734e57960, type: 3}
+  flameLoopVolume: 1
+  flameFadeOutDuration: 0.12
+  flameAccentClip: {fileID: 8300000, guid: f978a881319214846867f06710a6b28c, type: 3}
+  flameAccentVolume: 1
+  flameAccentCooldown: 0.8
   grenadePrefab: {fileID: 0}
   throwForce: 14
   throwUpwardBias: 0.25
