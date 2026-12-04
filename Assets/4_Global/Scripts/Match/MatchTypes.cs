@@ -26,12 +26,16 @@ public struct PlayerLoadoutSelection : IEquatable<PlayerLoadoutSelection>
     /// <summary>5번 슬롯 투척무기 식별자.</summary>
     public string ThrowableWeaponId;
 
+    /// <summary>다음 스폰에 사용할 프롭 프리팹 이름 (비어 있으면 랜덤).</summary>
+    public string PropPrefabName;
+
     public bool Equals(PlayerLoadoutSelection other)
     {
         return string.Equals(PrimaryWeaponId, other.PrimaryWeaponId, StringComparison.Ordinal)
             && string.Equals(SecondaryWeaponId, other.SecondaryWeaponId, StringComparison.Ordinal)
             && string.Equals(MeleeWeaponId, other.MeleeWeaponId, StringComparison.Ordinal)
-            && string.Equals(ThrowableWeaponId, other.ThrowableWeaponId, StringComparison.Ordinal);
+            && string.Equals(ThrowableWeaponId, other.ThrowableWeaponId, StringComparison.Ordinal)
+            && string.Equals(PropPrefabName, other.PropPrefabName, StringComparison.Ordinal);
     }
 
     public override bool Equals(object obj)
@@ -45,7 +49,8 @@ public struct PlayerLoadoutSelection : IEquatable<PlayerLoadoutSelection>
             PrimaryWeaponId ?? string.Empty,
             SecondaryWeaponId ?? string.Empty,
             MeleeWeaponId ?? string.Empty,
-            ThrowableWeaponId ?? string.Empty);
+            ThrowableWeaponId ?? string.Empty,
+            PropPrefabName ?? string.Empty);
     }
 
     public static bool operator ==(PlayerLoadoutSelection left, PlayerLoadoutSelection right) => left.Equals(right);

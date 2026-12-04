@@ -126,6 +126,9 @@ public class MatchManager : NetworkBehaviour
     /// <summary>로드아웃 UI와 검증에 사용하는 무기 데이터베이스.</summary>
     public WeaponDatabaseSO WeaponDatabase => Database != null ? Database.WeaponDatabase : null;
 
+    /// <summary>플레이어 스폰 및 리스폰에 사용하는 프롭 풀.</summary>
+    public PropPoolSO PropPool => Database != null ? Database.DefaultPropPool : null;
+
     /// <summary>현재 동기화된 참가자 전적 목록.</summary>
     public IReadOnlyList<PlayerMatchRecord> Records => _records;
 
@@ -503,13 +506,28 @@ public class MatchManager : NetworkBehaviour
 
         slot.Loadout = SanitizeLoadout(selection);
 
-        // 대기/카운트다운 중에는 선택 즉시 손에 장착된 무기를 갱신해 미리보기를 제공한다.
+        // 대기/카운트다운 중에는 선택 즉시 손에 장착된 무기(및 지정 프롭)를 갱신해 미리보기를 제공한다.
         if (_state.Value is MatchState.WaitingForPlayers or MatchState.Countdown
             && slot.CurrentPlayerObject != null
             && slot.CurrentPlayerObject.IsSpawned)
         {
-            PlayerWeaponInventory inventory = slot.CurrentPlayerObject.GetComponent<PlayerWeaponInventory>();
-            inventory?.ApplyLoadout(slot.Loadout);
+            PropPoolSO propPool = PropPool;
+            NetworkObject requestedProp = propPool != null && !string.IsNullOrEmpty(slot.Loadout.PropPrefabName)
+                ? propPool.GetPropPrefabByName(slot.Loadout.PropPrefabName)
+                : null;
+
+            if (requestedProp != null && requestedProp != slot.LastPropPrefab)
+            {
+                Pose currentPose = new Pose(
+                    slot.CurrentPlayerObject.transform.position,
+                    slot.CurrentPlayerObject.transform.rotation);
+                SpawnOrReplacePlayerProp(slot, currentPose);
+            }
+            else
+            {
+                PlayerWeaponInventory inventory = slot.CurrentPlayerObject.GetComponent<PlayerWeaponInventory>();
+                inventory?.ApplyLoadout(slot.Loadout);
+            }
         }
     }
 
@@ -740,9 +758,9 @@ public class MatchManager : NetworkBehaviour
         return slot;
     }
 
-    /// <summary>기존 플레이어 오브젝트를 디스폰하고 <see cref="PropPoolSO"/>에서 랜덤 프롭을 안전 스폰 지점에 스폰한다.</summary>
+    /// <summary>기존 플레이어 오브젝트를 디스폰하고 지정 또는 랜덤 프롭을 스폰한다.</summary>
     [Server]
-    private void SpawnOrReplacePlayerProp(ServerPlayerSlot slot)
+    private void SpawnOrReplacePlayerProp(ServerPlayerSlot slot, Pose? overridePose = null)
     {
         if (slot == null || slot.Connection == null || !slot.Connection.IsValid) return;
 
@@ -752,15 +770,23 @@ public class MatchManager : NetworkBehaviour
             slot.CurrentPlayerObject = null;
         }
 
-        PropPoolSO propPool = Database != null ? Database.DefaultPropPool : null;
+        PropPoolSO propPool = PropPool;
         bool randomizeProp = ActiveConfig == null || ActiveConfig.RandomizePropOnRespawn;
         NetworkObject prefab = null;
 
         if (propPool != null)
         {
-            prefab = randomizeProp || slot.LastPropPrefab == null
-                ? propPool.GetRandomPropPrefab(slot.LastPropPrefab)
-                : slot.LastPropPrefab;
+            if (!string.IsNullOrEmpty(slot.Loadout.PropPrefabName))
+            {
+                prefab = propPool.GetPropPrefabByName(slot.Loadout.PropPrefabName);
+            }
+
+            if (prefab == null)
+            {
+                prefab = randomizeProp || slot.LastPropPrefab == null
+                    ? propPool.GetRandomPropPrefab(slot.LastPropPrefab)
+                    : slot.LastPropPrefab;
+            }
         }
 
         if (prefab == null)
@@ -778,22 +804,30 @@ public class MatchManager : NetworkBehaviour
 
         slot.LastPropPrefab = prefab;
 
-        _activePlayerBuffer.Clear();
-        for (int i = 0; i < _serverSlots.Count; i++)
+        Pose spawnPose;
+        if (overridePose.HasValue)
         {
-            NetworkObject obj = _serverSlots[i].CurrentPlayerObject;
-            if (obj == null || !obj.IsSpawned) continue;
-
-            PlayerController pc = obj.GetComponent<PlayerController>();
-            if (pc != null)
-            {
-                _activePlayerBuffer.Add(pc);
-            }
+            spawnPose = overridePose.Value;
         }
+        else
+        {
+            _activePlayerBuffer.Clear();
+            for (int i = 0; i < _serverSlots.Count; i++)
+            {
+                NetworkObject obj = _serverSlots[i].CurrentPlayerObject;
+                if (obj == null || !obj.IsSpawned) continue;
 
-        Pose spawnPose = spawnPointManager != null
-            ? spawnPointManager.SelectSafeSpawnPoint(slot.Connection, _activePlayerBuffer)
-            : new Pose(new Vector3(0f, 1f, 0f), Quaternion.identity);
+                PlayerController pc = obj.GetComponent<PlayerController>();
+                if (pc != null)
+                {
+                    _activePlayerBuffer.Add(pc);
+                }
+            }
+
+            spawnPose = spawnPointManager != null
+                ? spawnPointManager.SelectSafeSpawnPoint(slot.Connection, _activePlayerBuffer)
+                : new Pose(new Vector3(0f, 1f, 0f), Quaternion.identity);
+        }
 
         NetworkObject instance = Instantiate(prefab, spawnPose.position, spawnPose.rotation);
         ServerManager.Spawn(instance, slot.Connection);
@@ -989,7 +1023,10 @@ public class MatchManager : NetworkBehaviour
     /// <summary><see cref="WeaponDatabaseSO"/> 기준 슬롯별 기본 로드아웃을 구성한다.</summary>
     private PlayerLoadoutSelection BuildDefaultLoadout()
     {
-        PlayerLoadoutSelection result = default;
+        PlayerLoadoutSelection result = new PlayerLoadoutSelection
+        {
+            PropPrefabName = string.Empty
+        };
         WeaponDatabaseSO db = WeaponDatabase;
         if (db == null) return result;
 
@@ -1044,6 +1081,14 @@ public class MatchManager : NetworkBehaviour
         selection.SecondaryWeaponId = ValidateWeaponForSlot(db, selection.SecondaryWeaponId, EWeaponSlotType.Secondary, fallback.SecondaryWeaponId);
         selection.MeleeWeaponId = ValidateWeaponForSlot(db, selection.MeleeWeaponId, EWeaponSlotType.Melee, fallback.MeleeWeaponId);
         selection.ThrowableWeaponId = ValidateWeaponForSlot(db, selection.ThrowableWeaponId, EWeaponSlotType.Throwable, fallback.ThrowableWeaponId);
+
+        PropPoolSO propPool = PropPool;
+        selection.PropPrefabName = !string.IsNullOrEmpty(selection.PropPrefabName)
+            && propPool != null
+            && propPool.GetPropPrefabByName(selection.PropPrefabName) != null
+            ? selection.PropPrefabName
+            : string.Empty;
+
         return selection;
     }
 

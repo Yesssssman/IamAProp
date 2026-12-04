@@ -83,8 +83,14 @@ public class PlayerWeaponInventory : NetworkBehaviour
     /// <summary>생존 여부를 조회하는 체력 컴포넌트.</summary>
     private PlayerHealth _playerHealth;
 
-    /// <summary>줍기 거리 계산에 사용하는 플레이어 본체 콜라이더.</summary>
-    private Collider _bodyCollider;
+    /// <summary><see cref="PlayerController.ActiveCollider"/>가 없을 때 사용하는 폴백 콜라이더.</summary>
+    private Collider _fallbackBodyCollider;
+
+    /// <summary>줍기 거리 계산에 사용할 현재 활성 플레이어 바디 콜라이더.</summary>
+    private Collider ActiveBodyCollider =>
+        _playerController != null && _playerController.ActiveCollider != null
+            ? _playerController.ActiveCollider
+            : _fallbackBodyCollider;
 
     /// <summary>주변 월드 무기 탐색용 콜라이더 재사용 버퍼.</summary>
     private readonly Collider[] _pickupOverlapBuffer = new Collider[24];
@@ -135,7 +141,7 @@ public class PlayerWeaponInventory : NetworkBehaviour
     {
         _playerController = GetComponent<PlayerController>();
         _playerHealth = GetComponent<PlayerHealth>();
-        _bodyCollider = GetComponentInChildren<Collider>();
+        _fallbackBodyCollider = GetComponentInChildren<Collider>();
     }
 
     // ***************************************************************
@@ -336,8 +342,10 @@ public class PlayerWeaponInventory : NetworkBehaviour
 
         if (bestPickup == null)
         {
-            Vector3 searchCenter = _bodyCollider != null ? _bodyCollider.bounds.center : transform.position;
-            float searchRadius = (_bodyCollider != null ? _bodyCollider.bounds.extents.magnitude : 0.5f) + pickupRange;
+            Collider bodyCollider = ActiveBodyCollider;
+            bool hasBodyCollider = bodyCollider != null && bodyCollider.enabled;
+            Vector3 searchCenter = hasBodyCollider ? bodyCollider.bounds.center : transform.position;
+            float searchRadius = (hasBodyCollider ? bodyCollider.bounds.extents.magnitude : 0.5f) + pickupRange;
             int overlapCount = Physics.OverlapSphereNonAlloc(
                 searchCenter,
                 searchRadius,
@@ -873,11 +881,13 @@ public class PlayerWeaponInventory : NetworkBehaviour
     /// <summary>플레이어 콜라이더와 <paramref name="pickup"/> 복합 콜라이더 사이의 최단 표면 거리(미터)를 계산한다.</summary>
     private float GetPickupDistance(WorldWeaponPickup pickup)
     {
+        Collider bodyCollider = ActiveBodyCollider;
+        bool hasBodyCollider = bodyCollider != null && bodyCollider.enabled;
         IReadOnlyList<Collider> pickupColliders = pickup.PickupColliders;
         if (pickupColliders == null || pickupColliders.Count == 0)
         {
             Vector3 fallbackPickupPos = pickup.transform.position;
-            Vector3 fallbackPlayerPoint = _bodyCollider != null ? _bodyCollider.ClosestPoint(fallbackPickupPos) : transform.position;
+            Vector3 fallbackPlayerPoint = hasBodyCollider ? bodyCollider.ClosestPoint(fallbackPickupPos) : transform.position;
             return Vector3.Distance(fallbackPlayerPoint, fallbackPickupPos);
         }
 
@@ -888,11 +898,11 @@ public class PlayerWeaponInventory : NetworkBehaviour
             if (pickupCollider == null || !pickupCollider.enabled) continue;
 
             Vector3 pickupCenter = pickupCollider.bounds.center;
-            Vector3 playerPoint = _bodyCollider != null ? _bodyCollider.ClosestPoint(pickupCenter) : transform.position;
+            Vector3 playerPoint = hasBodyCollider ? bodyCollider.ClosestPoint(pickupCenter) : transform.position;
             Vector3 pickupPoint = pickupCollider.ClosestPoint(playerPoint);
-            if (_bodyCollider != null)
+            if (hasBodyCollider)
             {
-                playerPoint = _bodyCollider.ClosestPoint(pickupPoint);
+                playerPoint = bodyCollider.ClosestPoint(pickupPoint);
             }
 
             float dist = Vector3.Distance(playerPoint, pickupPoint);

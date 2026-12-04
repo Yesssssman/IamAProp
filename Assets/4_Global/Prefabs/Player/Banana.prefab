@@ -65,6 +65,61 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4441109541528529596}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &960793002833444683
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2068149791055592479}
+  - component: {fileID: 2321830715460453584}
+  m_Layer: 6
+  m_Name: RagdollCollider
+  m_TagString: Player
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2068149791055592479
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 960793002833444683}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4441109541528529596}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &2321830715460453584
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 960793002833444683}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 2
+  m_Radius: 0.085
+  m_Height: 0.465
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.2492, z: 0.0214}
 --- !u!1 &2016279803648896247
 GameObject:
   m_ObjectHideFlags: 0
@@ -430,6 +485,7 @@ Transform:
   - {fileID: 6562139606681385519}
   - {fileID: 4062422648760795645}
   - {fileID: 6977584395267851655}
+  - {fileID: 2068149791055592479}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &-563863505751313743
@@ -476,6 +532,8 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 8263648830346335679}
   propData: {fileID: 11400000, guid: fc6ed4f1e2edd4629a12ddf513e3ed47, type: 2}
   _groundCheck: {fileID: 4062422648760795645}
+  locomotionCollider: {fileID: 8048251795972981048}
+  ragdollCollider: {fileID: 2321830715460453584}
   aimPitchTarget: {fileID: 4591405227334617796}
   minAimPitch: -60
   maxAimPitch: 60
@@ -632,10 +690,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.1
-  m_Height: 0.42
+  m_Radius: 0.08928907
+  m_Height: 0.5545417
   m_Direction: 1
-  m_Center: {x: 0, y: 0.21, z: 0}
+  m_Center: {x: 0, y: 0.27727085, z: 0.016416296}
 --- !u!114 &1050192809316243485
 MonoBehaviour:
   m_ObjectHideFlags: 0

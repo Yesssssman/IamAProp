@@ -86,6 +86,8 @@ MonoBehaviour:
   shellReloadStartDuration: 0
   shellInsertInterval: 0.55
   shotClip: {fileID: 8300000, guid: d2d5f893e33ad426bac23c74737a79d1, type: 3}
+  drawClip: {fileID: 0}
+  throwAimClip: {fileID: 0}
   reloadClips:
   - {fileID: 8300000, guid: aece61f4651184bc78afcc002981c9a4, type: 3}
   - {fileID: 8300000, guid: 91c3f457d7fe349c7b6f9b1c66de2109, type: 3}
@@ -101,13 +103,25 @@ MonoBehaviour:
   shakeIntensity: 1
   shakeDuration: 0.05
   adsFovOverride: 0
-  adsAnchorLocalOffset: {x: 0, y: 0, z: 0}
+  adsAnchorLocalOffset: {x: 0, y: 0.01, z: -0.35}
   adsAnchorLocalRotationOffset: {x: 0, y: 0, z: 0}
   adsKickbackZOverride: 0
   usesScopeOverlay: 0
   scopeOverlaySprite: {fileID: 0}
   scopeSensitivityMultiplier: 1
   casingPrefab: {fileID: 7041211115514688635, guid: 3e920c2a73e5248f5aee96e6d70add97, type: 3}
+  isFlameStream: 0
+  flameStartRadius: 0.15
+  flameEndRadius: 0.65
+  flameSegmentCount: 4
+  flameStreamVfxPrefab: {fileID: 0}
+  backAttachmentPrefab: {fileID: 0}
+  flameLoopClip: {fileID: 0}
+  flameLoopVolume: 1
+  flameFadeOutDuration: 0.12
+  flameAccentClip: {fileID: 0}
+  flameAccentVolume: 1
+  flameAccentCooldown: 0.8
   grenadePrefab: {fileID: 0}
   throwForce: 14
   throwUpwardBias: 0.25

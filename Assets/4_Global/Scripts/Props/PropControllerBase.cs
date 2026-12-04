@@ -29,6 +29,13 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     [Header("바닥 체크")]
     [SerializeField] private Transform _groundCheck;
 
+    /// <summary>로코모션(이동·점프·경사면 판정) 중 활성화하는 전체 콜라이더 (비워두면 자동 탐색).</summary>
+    [Header("콜라이더 설정")]
+    [SerializeField] private Collider locomotionCollider;
+
+    /// <summary>맨손 정지·사망 래그돌 중 활성화하는 몸체 전용 콜라이더 (비워두면 로코모션 콜라이더 공용).</summary>
+    [SerializeField] private Collider ragdollCollider;
+
     /// <summary>1D 상하 조준(Pitch) X축 회전을 적용할 피벗 트랜스폼.</summary>
     [Header("상하 조준 (Pitch)")]
     [SerializeField] protected Transform aimPitchTarget;
@@ -149,6 +156,9 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     /// <summary>이동 전 급경사 진입 검사 결과를 저장하는 재사용 버퍼.</summary>
     private readonly RaycastHit[] _slopeSweepHits = new RaycastHit[8];
 
+    /// <summary>래그돌 기립 시 지형·벽 겹침 해소에 재사용하는 콜라이더 버퍼.</summary>
+    private readonly Collider[] _standupOverlapBuffer = new Collider[16];
+
     /// <summary><see cref="PropDataSO.MovementPhysicsMaterial"/>가 비어 있을 때 사용하는 공용 무마찰 물리 머티리얼.</summary>
     private static PhysicsMaterial _fallbackMovePhysicsMaterial;
 
@@ -164,6 +174,8 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     private const float DefaultCheckRadius = 0.2f;
     private const float DefaultLinearDamping = 1f;
     private const int DefaultGroundLayerMask = 1 << 3;
+    private const int StandupStaticObstacleLayerMask = (1 << 0) | (1 << 3) | (1 << 8); // Default, Ground, Wall
+    private const int MaxStandupDepenetrationIterations = 3; // 래그돌 기립 시 지형 겹침 해소 최대 반복 횟수
     private const float GroundedMaxRiseSpeed = 0.1f; // 바닥으로 판정하는 최대 상승 속도 (m/s)
     private const float MinLandingFallSpeed = 1.5f; // 착지 사운드를 재생할 최소 공중 하강 속력 (m/s)
     private const float RagdollMomentumThresholdSqr = 0.01f; // 쓰러짐 시 이동 관성으로 인정할 최소 수평 속력 제곱
@@ -218,6 +230,20 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
 
     /// <inheritdoc/>
     public bool IsDead => _isDead || (_playerHealth != null && _playerHealth.IsDead);
+
+    /// <summary>현재 활성 상태(로코모션 또는 래그돌)에 대응하는 바디 콜라이더.</summary>
+    public Collider ActiveCollider
+    {
+        get
+        {
+            if ((_isDead || _isRagdollIdle) && ragdollCollider != null)
+            {
+                return ragdollCollider;
+            }
+
+            return locomotionCollider != null ? locomotionCollider : _bodyCollider;
+        }
+    }
 
     /// <summary>1D 상하 조준(Pitch) 회전을 적용하는 피벗 트랜스폼.</summary>
     public Transform AimPitchTarget => aimPitchTarget;
@@ -289,12 +315,22 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
             _lastTickPosition = _rb.position;
         }
 
-        _bodyCollider = GetComponentInChildren<Collider>();
-        if (_bodyCollider != null)
+        if (locomotionCollider == null)
         {
-            _ragdollPhysicsMaterial = _bodyCollider.sharedMaterial;
-            ApplyBodyColliderMaterial(useRagdollFriction: false);
+            locomotionCollider = GetComponent<Collider>();
+            if (locomotionCollider == null)
+            {
+                locomotionCollider = GetComponentInChildren<Collider>();
+            }
         }
+
+        _bodyCollider = locomotionCollider;
+        Collider materialSource = ragdollCollider != null ? ragdollCollider : _bodyCollider;
+        if (materialSource != null)
+        {
+            _ragdollPhysicsMaterial = materialSource.sharedMaterial;
+        }
+        ApplyColliderState(useRagdollCollider: false);
         _propAnim = GetComponent<IPropAnimController>();
         _playerHealth = GetComponent<PlayerHealth>();
         _stepSound = GetComponentInChildren<StepSoundTest>(true);
@@ -387,7 +423,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
         _isSlopeHolding = false;
-        ApplyBodyColliderMaterial(useRagdollFriction: false);
+        ApplyColliderState(useRagdollCollider: false);
 
         if (_rb != null)
         {
@@ -425,7 +461,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
         _isSlopeHolding = false;
-        ApplyBodyColliderMaterial(useRagdollFriction: false);
+        ApplyColliderState(useRagdollCollider: false);
 
         if (_rb != null)
         {
@@ -512,7 +548,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         }
 
         _propAnim?.EnterDeathHidePose();
-        ApplyBodyColliderMaterial(useRagdollFriction: true);
+        ApplyColliderState(useRagdollCollider: true);
 
         if (_rb != null)
         {
@@ -585,7 +621,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _hasGroundedOnce = false;
         _peakFallSpeed = 0f;
         _isSlopeHolding = false;
-        ApplyBodyColliderMaterial(useRagdollFriction: false);
+        ApplyColliderState(useRagdollCollider: false);
 
         if (_rb != null)
         {
@@ -699,7 +735,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
             _turnSmoothVelocity = 0f;
             _rb.useGravity = true;
             _rb.linearDamping = RigidbodyLinearDamping;
-            ApplyBodyColliderMaterial(useRagdollFriction: true);
+            ApplyColliderState(useRagdollCollider: true);
             if (_rb.constraints != RigidbodyConstraints.None)
             {
                 _rb.constraints = RigidbodyConstraints.None;
@@ -856,9 +892,10 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
             if (_isRagdollIdle)
             {
                 _isGrounded = Physics.CheckSphere(_groundCheck.position, CheckRadius, GroundLayer);
-                if (!_isGrounded && _bodyCollider != null)
+                Collider activeCollider = ActiveCollider;
+                if (!_isGrounded && activeCollider != null && activeCollider.enabled)
                 {
-                    Bounds bounds = _bodyCollider.bounds;
+                    Bounds bounds = activeCollider.bounds;
                     Vector3 bottomCenter = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
                     _isGrounded = Physics.CheckSphere(bottomCenter, CheckRadius, GroundLayer);
                 }
@@ -935,7 +972,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
                 _rb.useGravity = true;
                 _rb.linearDamping = RigidbodyLinearDamping;
                 _rb.constraints = RigidbodyConstraints.None;
-                ApplyBodyColliderMaterial(useRagdollFriction: true);
+                ApplyColliderState(useRagdollCollider: true);
 
                 Vector3 horizontalMomentum = new Vector3(_planarVelocity.x, 0f, _planarVelocity.z);
                 if (horizontalMomentum.sqrMagnitude < RagdollMomentumThresholdSqr)
@@ -977,12 +1014,87 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         {
             _isRagdollIdle = false;
             _rb.constraints = RigidbodyConstraints.FreezeRotation;
-            ApplyBodyColliderMaterial(useRagdollFriction: false);
+            ApplyColliderState(useRagdollCollider: false);
             if (!_rb.isKinematic)
             {
                 _rb.angularVelocity = Vector3.zero;
             }
-            _rb.rotation = Quaternion.Euler(0f, currentRotationY, 0f);
+
+            Quaternion uprightRotation = Quaternion.Euler(0f, currentRotationY, 0f);
+            _rb.rotation = uprightRotation;
+
+            // 래그돌 콜라이더에서 큰 로코모션 콜라이더로 기립 전환 시 바닥·벽 겹침을 해소한다.
+            if (locomotionCollider != null && locomotionCollider.enabled)
+            {
+                Vector3 standPos = _rb.position;
+                int obstacleMask = StandupStaticObstacleLayerMask | GroundLayer;
+                bool hasOverlapBounds = false;
+                Vector3 localCenter = Vector3.zero;
+                Vector3 overlapHalfExtents = Vector3.zero;
+
+                if (locomotionCollider is BoxCollider standBox)
+                {
+                    localCenter = Vector3.Scale(standBox.center, lossyScale);
+                    overlapHalfExtents = Vector3.Scale(standBox.size * 0.5f, absScale);
+                    hasOverlapBounds = true;
+                }
+                else if (locomotionCollider is CapsuleCollider standCapsule)
+                {
+                    float xzScale = Mathf.Max(absScale.x, absScale.z);
+                    float r = standCapsule.radius * xzScale;
+                    float h = Mathf.Max(standCapsule.height * absScale.y, r * 2f);
+                    localCenter = Vector3.Scale(standCapsule.center, lossyScale);
+                    overlapHalfExtents = new Vector3(r, h * 0.5f, r);
+                    hasOverlapBounds = true;
+                }
+
+                if (hasOverlapBounds)
+                {
+                    Vector3 totalAdjustment = Vector3.zero;
+                    for (int iter = 0; iter < MaxStandupDepenetrationIterations; iter++)
+                    {
+                        Vector3 worldCenter = standPos + uprightRotation * localCenter;
+                        int hitCount = Physics.OverlapBoxNonAlloc(
+                            worldCenter,
+                            overlapHalfExtents,
+                            _standupOverlapBuffer,
+                            uprightRotation,
+                            obstacleMask,
+                            QueryTriggerInteraction.Ignore);
+
+                        Vector3 iterOffset = Vector3.zero;
+                        for (int i = 0; i < hitCount; i++)
+                        {
+                            Collider other = _standupOverlapBuffer[i];
+                            if (other == null || other.transform.IsChildOf(transform)) continue;
+
+                            if (Physics.ComputePenetration(
+                                locomotionCollider,
+                                standPos,
+                                uprightRotation,
+                                other,
+                                other.transform.position,
+                                other.transform.rotation,
+                                out Vector3 sepDir,
+                                out float sepDist) && sepDist > 0.0001f)
+                            {
+                                iterOffset += sepDir * sepDist;
+                            }
+                        }
+
+                        if (iterOffset.sqrMagnitude <= 0.000001f) break;
+                        standPos += iterOffset;
+                        totalAdjustment += iterOffset;
+                    }
+
+                    if (totalAdjustment.sqrMagnitude > 0.000001f)
+                    {
+                        _rb.position = standPos;
+                        transform.position = standPos;
+                    }
+                }
+            }
+
             OnRagdollStateChanged(false);
         }
         else if (!_rb.isKinematic && _rb.angularVelocity.sqrMagnitude > 0f)
@@ -1261,7 +1373,7 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
         _rb.constraints = isRagdollPhysics
             ? RigidbodyConstraints.None
             : RigidbodyConstraints.FreezeRotation;
-        ApplyBodyColliderMaterial(isRagdollPhysics);
+        ApplyColliderState(isRagdollPhysics);
 
         transform.SetPositionAndRotation(rd.Position, rd.Rotation);
         _rb.position = rd.Position;
@@ -1330,39 +1442,62 @@ public abstract class PropControllerBase : NetworkBehaviour, IPropEntity
     // Helpers
     // ***************************************************************
 
-    /// <summary>래그돌 여부에 따라 바디 콜라이더의 마찰 머티리얼을 전환한다.</summary>
-    private void ApplyBodyColliderMaterial(bool useRagdollFriction)
+    /// <summary>래그돌 여부에 따라 로코모션·래그돌 콜라이더 활성화 상태와 물리 머티리얼을 전환한다.</summary>
+    private void ApplyColliderState(bool useRagdollCollider)
     {
-        if (_bodyCollider == null) return;
+        bool hasSeparateRagdoll = locomotionCollider != null
+            && ragdollCollider != null
+            && ragdollCollider != locomotionCollider;
 
-        PhysicsMaterial target;
-        if (useRagdollFriction)
+        if (hasSeparateRagdoll)
         {
-            target = _ragdollPhysicsMaterial;
-        }
-        else
-        {
-            target = propData != null ? propData.MovementPhysicsMaterial : null;
-            if (target == null)
+            if (locomotionCollider.enabled == useRagdollCollider)
             {
-                if (_fallbackMovePhysicsMaterial == null)
-                {
-                    _fallbackMovePhysicsMaterial = new PhysicsMaterial("PropMoveFallback")
-                    {
-                        dynamicFriction = 0f,
-                        staticFriction = 0f,
-                        bounciness = 0f,
-                        frictionCombine = PhysicsMaterialCombine.Minimum,
-                        bounceCombine = PhysicsMaterialCombine.Average
-                    };
-                }
-                target = _fallbackMovePhysicsMaterial;
+                locomotionCollider.enabled = !useRagdollCollider;
+            }
+
+            if (ragdollCollider.enabled != useRagdollCollider)
+            {
+                ragdollCollider.enabled = useRagdollCollider;
             }
         }
 
-        if (_bodyCollider.sharedMaterial != target)
+        PhysicsMaterial moveMaterial = propData != null ? propData.MovementPhysicsMaterial : null;
+        if (moveMaterial == null)
         {
-            _bodyCollider.sharedMaterial = target;
+            if (_fallbackMovePhysicsMaterial == null)
+            {
+                _fallbackMovePhysicsMaterial = new PhysicsMaterial("PropMoveFallback")
+                {
+                    dynamicFriction = 0f,
+                    staticFriction = 0f,
+                    bounciness = 0f,
+                    frictionCombine = PhysicsMaterialCombine.Minimum,
+                    bounceCombine = PhysicsMaterialCombine.Average
+                };
+            }
+            moveMaterial = _fallbackMovePhysicsMaterial;
+        }
+
+        if (hasSeparateRagdoll)
+        {
+            if (locomotionCollider.sharedMaterial != moveMaterial)
+            {
+                locomotionCollider.sharedMaterial = moveMaterial;
+            }
+
+            if (ragdollCollider.sharedMaterial != _ragdollPhysicsMaterial)
+            {
+                ragdollCollider.sharedMaterial = _ragdollPhysicsMaterial;
+            }
+        }
+        else if (_bodyCollider != null)
+        {
+            PhysicsMaterial target = useRagdollCollider ? _ragdollPhysicsMaterial : moveMaterial;
+            if (_bodyCollider.sharedMaterial != target)
+            {
+                _bodyCollider.sharedMaterial = target;
+            }
         }
     }
 }

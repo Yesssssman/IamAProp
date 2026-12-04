@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using FishNet.Object;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>카운트다운 및 사망 후 리스폰 대기 중 주무기·보조무기·근접·투척 로드아웃을 선택하는 UI.</summary>
+/// <summary>카운트다운 및 사망 후 리스폰 대기 중 무기 로드아웃과 다음 스폰 프롭을 선택하는 UI.</summary>
 public class LoadoutSelectionUI : MonoBehaviour
 {
     // ***************************************************************
@@ -14,6 +15,12 @@ public class LoadoutSelectionUI : MonoBehaviour
     {
         public EWeaponSlotType Slot;
         public string WeaponId;
+        public Image Background;
+    }
+
+    private struct PropButtonEntry
+    {
+        public string PropPrefabName;
         public Image Background;
     }
 
@@ -37,6 +44,9 @@ public class LoadoutSelectionUI : MonoBehaviour
     /// <summary>투척무기(5번 슬롯) 선택 버튼 컨테이너.</summary>
     [SerializeField] private Transform throwableContainer;
 
+    /// <summary>다음 스폰 프롭 선택 버튼 컨테이너.</summary>
+    [SerializeField] private Transform propContainer;
+
     /// <summary>각 무기 선택 버튼 생성에 사용할 비활성 버튼 템플릿.</summary>
     [SerializeField] private Button optionButtonTemplate;
 
@@ -49,6 +59,9 @@ public class LoadoutSelectionUI : MonoBehaviour
 
     /// <summary>생성된 모든 무기 선택 버튼 목록.</summary>
     private readonly List<OptionButtonEntry> _optionButtons = new(16);
+
+    /// <summary>생성된 모든 프롭 선택 버튼 목록.</summary>
+    private readonly List<PropButtonEntry> _propButtons = new(8);
 
     /// <summary>이벤트를 구독한 <see cref="MatchManager"/> 참조.</summary>
     private MatchManager _matchManager;
@@ -186,6 +199,49 @@ public class LoadoutSelectionUI : MonoBehaviour
                 Background = btn.GetComponent<Image>()
             });
         }
+
+        PropPoolSO propPool = _matchManager.PropPool;
+        if (propContainer != null && propPool != null && propPool.PropPrefabs != null)
+        {
+            IReadOnlyList<NetworkObject> prefabs = propPool.PropPrefabs;
+            // -1은 랜덤(기본값), 0 이상은 PropPoolSO에 등록된 프롭 프리팹
+            for (int i = -1; i < prefabs.Count; i++)
+            {
+                string propName;
+                string displayLabel;
+                if (i < 0)
+                {
+                    propName = string.Empty;
+                    displayLabel = "랜덤";
+                }
+                else
+                {
+                    NetworkObject prefab = prefabs[i];
+                    if (prefab == null) continue;
+                    propName = prefab.name;
+                    displayLabel = prefab.name;
+                }
+
+                Button btn = Instantiate(optionButtonTemplate, propContainer);
+                btn.gameObject.SetActive(true);
+                btn.name = i < 0 ? "Btn_Prop_Random" : $"Btn_Prop_{propName}";
+
+                Text label = btn.GetComponentInChildren<Text>(true);
+                if (label != null)
+                {
+                    label.text = displayLabel;
+                }
+
+                string capturedPropName = propName;
+                btn.onClick.AddListener(() => SelectProp(capturedPropName));
+
+                _propButtons.Add(new PropButtonEntry
+                {
+                    PropPrefabName = capturedPropName,
+                    Background = btn.GetComponent<Image>()
+                });
+            }
+        }
     }
 
     /// <summary>선택된 카테고리의 무기를 <see cref="MatchManager"/>에 반영한다.</summary>
@@ -210,6 +266,16 @@ public class LoadoutSelectionUI : MonoBehaviour
                 break;
         }
 
+        _matchManager.RequestSelectLoadout(current);
+    }
+
+    /// <summary>다음 스폰에 사용할 프롭을 <see cref="MatchManager"/>에 반영한다.</summary>
+    private void SelectProp(string propPrefabName)
+    {
+        if (_matchManager == null) return;
+
+        PlayerLoadoutSelection current = _matchManager.LocalSelectedLoadout;
+        current.PropPrefabName = propPrefabName ?? string.Empty;
         _matchManager.RequestSelectLoadout(current);
     }
 
@@ -267,6 +333,16 @@ public class LoadoutSelectionUI : MonoBehaviour
             };
 
             bool isSelected = string.Equals(entry.WeaponId, selectedId, StringComparison.Ordinal);
+            entry.Background.color = isSelected ? selectedButtonColor : normalButtonColor;
+        }
+
+        string selectedPropName = selection.PropPrefabName ?? string.Empty;
+        for (int i = 0; i < _propButtons.Count; i++)
+        {
+            PropButtonEntry entry = _propButtons[i];
+            if (entry.Background == null) continue;
+
+            bool isSelected = string.Equals(entry.PropPrefabName, selectedPropName, StringComparison.Ordinal);
             entry.Background.color = isSelected ? selectedButtonColor : normalButtonColor;
         }
     }

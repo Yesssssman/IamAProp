@@ -61,4 +61,21 @@ public class PropPoolSO : ScriptableObject
         int index = Random.Range(0, _validBuffer.Count);
         return _validBuffer[index];
     }
+
+    /// <summary>프리팹 이름이 <paramref name="prefabName"/>과 일치하는 프롭 프리팹을 반환한다.</summary>
+    public NetworkObject GetPropPrefabByName(string prefabName)
+    {
+        if (propPrefabs == null || string.IsNullOrEmpty(prefabName)) return null;
+
+        for (int i = 0; i < propPrefabs.Length; i++)
+        {
+            NetworkObject candidate = propPrefabs[i];
+            if (candidate != null && string.Equals(candidate.name, prefabName, System.StringComparison.Ordinal))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
 }
