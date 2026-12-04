@@ -143,3 +143,24 @@ MonoBehaviour:
   - material: {fileID: 2100000, guid: a4255dde21a29144d802db7a03a5966e, type: 2}
     isTransparent: 0
     realisticSmoothness: 0.3
+  - material: {fileID: 2100000, guid: 8444303dee6f21e4c943696eae671249, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: a291be32ec43ce64d8c49e74fe31d82d, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: 628ba5547a79ffe4997b3904d45eb122, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: 8e153a51647cf7f4cb57852c1a31d47d, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: ee6311e667feb2848a84578e9c3bf6b4, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: ac2d68933d1867b43a4c7ea56b2e7e8b, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: 12f7312dd149c3b4a92b4216a8ae4800, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
