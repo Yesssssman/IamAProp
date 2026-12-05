@@ -63,6 +63,9 @@ public class LoadoutSelectionUI : MonoBehaviour
     /// <summary>생성된 모든 프롭 선택 버튼 목록.</summary>
     private readonly List<PropButtonEntry> _propButtons = new(8);
 
+    /// <summary>카테고리별 목록 스크롤을 제어하는 <see cref="ScrollRect"/> 배열.</summary>
+    private ScrollRect[] _columnScrollRects;
+
     /// <summary>이벤트를 구독한 <see cref="MatchManager"/> 참조.</summary>
     private MatchManager _matchManager;
 
@@ -82,6 +85,7 @@ public class LoadoutSelectionUI : MonoBehaviour
 
         if (contentRoot != null)
         {
+            _columnScrollRects = contentRoot.GetComponentsInChildren<ScrollRect>(true);
             contentRoot.SetActive(false);
         }
     }
@@ -162,6 +166,19 @@ public class LoadoutSelectionUI : MonoBehaviour
         if (db == null || db.Weapons == null) return;
 
         _isBuilt = true;
+        _optionButtons.Clear();
+        _propButtons.Clear();
+        Transform[] containers = { primaryContainer, secondaryContainer, meleeContainer, throwableContainer, propContainer };
+        for (int c = 0; c < containers.Length; c++)
+        {
+            Transform container = containers[c];
+            if (container == null) continue;
+            for (int childIdx = container.childCount - 1; childIdx >= 0; childIdx--)
+            {
+                Destroy(container.GetChild(childIdx).gameObject);
+            }
+        }
+
         WeaponDataSO[] weapons = db.Weapons;
         for (int i = 0; i < weapons.Length; i++)
         {
@@ -311,6 +328,21 @@ public class LoadoutSelectionUI : MonoBehaviour
             {
                 BuildOptionButtonsIfNeeded();
                 RefreshHighlights(_matchManager.LocalSelectedLoadout);
+
+                if (_columnScrollRects != null && _columnScrollRects.Length > 0)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    for (int i = 0; i < _columnScrollRects.Length; i++)
+                    {
+                        ScrollRect sr = _columnScrollRects[i];
+                        if (sr == null) continue;
+                        if (sr.content != null)
+                        {
+                            LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
+                        }
+                        sr.verticalNormalizedPosition = 1f;
+                    }
+                }
             }
         }
     }

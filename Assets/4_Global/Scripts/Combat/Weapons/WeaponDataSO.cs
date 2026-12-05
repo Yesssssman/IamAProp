@@ -344,6 +344,12 @@ public class WeaponDataSO : ScriptableObject
     /// <summary>무기 프리팹의 <c>AdsCameraAnchor</c> 로컬 회전에 추가로 더할 미세 오일러 각도 (도 단위).</summary>
     [SerializeField] private Vector3 adsAnchorLocalRotationOffset;
 
+    /// <summary>일반 1인칭(FPS) 시점에서 공통 무기 위치 오프셋에 추가로 더할 무기별 위치 보정 (카메라 로컬, 미터).</summary>
+    [SerializeField] private Vector3 fpsWeaponOffsetAdjustment;
+
+    /// <summary>일반 1인칭(FPS) 시점에서 공통 무기 회전 오프셋에 추가로 더할 무기별 회전 보정 (도 단위).</summary>
+    [SerializeField] private Vector3 fpsWeaponRotationAdjustment;
+
     /// <summary>1인칭 정조준 발사 시 이 무기 전용 Z축 후퇴 반동 거리 (0 이하면 카메라 기본값 사용, 미터).</summary>
     [Min(0f)]
     [SerializeField] private float adsKickbackZOverride;
@@ -676,6 +682,12 @@ public class WeaponDataSO : ScriptableObject
 
     /// <summary><c>AdsCameraAnchor</c> 로컬 회전 추가 미세 오일러 각도 (도 단위).</summary>
     public Vector3 AdsAnchorLocalRotationOffset => adsAnchorLocalRotationOffset;
+
+    /// <summary>일반 1인칭(FPS) 시점에서 공통 무기 위치 오프셋에 더할 무기별 위치 보정 (카메라 로컬, 미터).</summary>
+    public Vector3 FpsWeaponOffsetAdjustment => fpsWeaponOffsetAdjustment;
+
+    /// <summary>일반 1인칭(FPS) 시점에서 공통 무기 회전 오프셋에 더할 무기별 회전 보정 (도 단위).</summary>
+    public Vector3 FpsWeaponRotationAdjustment => fpsWeaponRotationAdjustment;
 
     /// <summary>1인칭 정조준 발사 시 이 무기 전용 Z축 후퇴 반동 거리 (0 이하면 기본값 사용, 미터).</summary>
     public float AdsKickbackZOverride => adsKickbackZOverride;

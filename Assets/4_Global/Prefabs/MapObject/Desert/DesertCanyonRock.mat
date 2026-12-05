@@ -99,6 +99,7 @@ Material:
     - _BillboardShadowFade: 0.5
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
+    - _Brightness: 1.12
     - _BumpScale: 1
     - _CastShadows: 1
     - _ClearCoatMask: 0
@@ -115,11 +116,13 @@ Material:
     - _Glossiness: 0.129
     - _GlossyReflections: 1
     - _HueVariationKwToggle: 0
+    - _LightWrap: 0.65
     - _Metallic: 0
     - _Mode: 0
     - _NormalMapKwToggle: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _PastelLift: 0.3
     - _QueueControl: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
@@ -128,6 +131,7 @@ Material:
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
     - _ShadowSmoothness: 0.03
+    - _ShadowStrength: 0.68
     - _ShadowThreshold: 0.08
     - _Smoothness: 0
     - _SmoothnessTextureChannel: 0
@@ -157,9 +161,11 @@ Material:
     - _Color: {r: 0.76, g: 0.42999992, b: 0.24999994, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColorUI: {r: 1, g: 1, b: 1, a: 1}
+    - _GroundTint: {r: 0.9, g: 0.86, b: 0.96, a: 1}
     - _HueVariationColor: {r: 1, g: 0.5, b: 0, a: 0.1}
     - _RimColor: {r: 1, g: 0.98, b: 0.88, a: 0}
     - _ShadowColor: {r: 0.4, g: 0.37, b: 0.54, a: 1}
+    - _SkyTint: {r: 1, g: 1, b: 1, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SpecularColor: {r: 1, g: 0.99, b: 0.94, a: 0}
     - _SubsurfaceColor: {r: 1, g: 1, b: 1, a: 1}

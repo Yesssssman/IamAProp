@@ -81,6 +81,38 @@ public class FpsAdsController : MonoBehaviour
     [Range(0.005f, 0.1f)]
     [SerializeField] private float adsNearClipPlane = 0.01f;
 
+    /// <summary>일반 1인칭(FPS) 기본 수직 시야각 (도 단위).</summary>
+    [Header("일반 1인칭 (FPS) 설정")]
+    [Range(40f, 110f)]
+    [SerializeField] private float fpsFov = 65f;
+
+    /// <summary>1인칭 눈 앵커에 더할 로컬 위치 오프셋 (수평 시점 기준, 미터).</summary>
+    [SerializeField] private Vector3 fpsEyeLocalOffset = new Vector3(0f, 0.04f, 0.02f);
+
+    /// <summary>일반 1인칭(FPS)에서 총기 <c>AdsCameraAnchor</c>를 카메라 기준으로 배치할 위치 오프셋 (미터).</summary>
+    [SerializeField] private Vector3 fpsWeaponLocalOffset = new Vector3(0.09f, -0.075f, 0.12f);
+
+    /// <summary>일반 1인칭(FPS)에서 총기 <c>AdsCameraAnchor</c>에 적용할 추가 로컬 회전 오일러 각도 (도 단위).</summary>
+    [SerializeField] private Vector3 fpsWeaponLocalRotation = new Vector3(1.5f, -3.5f, 0f);
+
+    /// <summary>일반 1인칭(FPS)에서 <c>AdsCameraAnchor</c>가 없는 무기(근접·투척·맨손)의 손 피벗 카메라 기준 위치 오프셋 (미터).</summary>
+    [SerializeField] private Vector3 fpsUnarmedHandsLocalOffset = new Vector3(0f, -0.14f, 0.06f);
+
+    /// <summary>일반 1인칭(FPS)에서 <c>AdsCameraAnchor</c>가 없는 무기(근접·투척·맨손)의 손 피벗 추가 로컬 회전 오일러 각도 (도 단위).</summary>
+    [SerializeField] private Vector3 fpsUnarmedHandsLocalRotation = Vector3.zero;
+
+    /// <summary>일반 1인칭(FPS)과 1인칭 정조준(ADS) 사이의 전환 보간 속도.</summary>
+    [Min(1f)]
+    [SerializeField] private float fpsToAdsBlendSpeed = 14f;
+
+    /// <summary>일반 1인칭(FPS) 비정조준 발사 시 회전 반동 배율.</summary>
+    [Range(0f, 1.5f)]
+    [SerializeField] private float fpsHipfireRecoilMultiplier = 1f;
+
+    /// <summary>일반 1인칭(FPS) 비정조준 발사 시 미세 펄스 셰이크 배율.</summary>
+    [Range(0f, 1.5f)]
+    [SerializeField] private float fpsHipfireShakeMultiplier = 1f;
+
     /// <summary>비활성 대기 상태에서 <see cref="fpsAdsCamera"/>에 적용할 우선순위.</summary>
     [Header("카메라 우선순위")]
     [SerializeField] private int inactiveAdsPriority = 0;
@@ -168,8 +200,17 @@ public class FpsAdsController : MonoBehaviour
     /// <summary><see cref="scopeOverlayImage"/>의 기본 스코프 레티클 스프라이트.</summary>
     private Sprite _defaultScopeSprite;
 
+    /// <summary>현재 일반 1인칭(FPS) 시점 모드가 활성화되어 있는지 여부.</summary>
+    private bool _isFpsView;
+
     /// <summary>현재 1인칭 정조준 모드가 활성화되어 있는지 여부.</summary>
     private bool _isAdsActive;
+
+    /// <summary>일반 1인칭(0)과 1인칭 정조준(1) 사이의 현재 전환 가중치.</summary>
+    private float _adsBlend;
+
+    /// <summary>현재 마우스 시점 회전 입력이 허용되어 있는지 여부.</summary>
+    private bool _isCameraInputAllowed = true;
 
     /// <summary>로컬 몸체 렌더러가 현재 비활성화되어 숨겨져 있는지 여부.</summary>
     private bool _isBodyHidden;
@@ -195,6 +236,15 @@ public class FpsAdsController : MonoBehaviour
     /// <summary>현재 프레임에 적용 중인 1인칭 총기 Z축 후퇴 반동 거리 (미터).</summary>
     private float _currentWeaponKickZ;
 
+    /// <summary>재장전·드로우 중 기준 자세 유지에 사용하는 캐시된 <c>AdsCameraAnchor</c> 트랜스폼.</summary>
+    private Transform _cachedAnchorTransform;
+
+    /// <summary>캐시된 <c>AdsCameraAnchor</c>의 <c>AimPivot</c> 로컬 위치.</summary>
+    private Vector3 _cachedAnchorLocalPosInPivot;
+
+    /// <summary>캐시된 <c>AdsCameraAnchor</c>의 <c>AimPivot</c> 로컬 회전.</summary>
+    private Quaternion _cachedAnchorLocalRotInPivot = Quaternion.identity;
+
     // ***************************************************************
     // Properties
     // ***************************************************************
@@ -202,11 +252,22 @@ public class FpsAdsController : MonoBehaviour
     /// <summary>현재 설정된 1인칭 정조준 입력 전환 방식.</summary>
     public EAdsInputMode InputMode => inputMode;
 
+    /// <summary>일반 1인칭(FPS) 시점 모드가 활성화되어 있는지 여부.</summary>
+    public bool IsFpsView => _isFpsView;
+
     /// <summary>1인칭 정조준 모드가 활성화되어 있는지 여부.</summary>
     public bool IsAdsActive => _isAdsActive;
 
+    /// <summary>일반 1인칭(FPS) 또는 1인칭 정조준(ADS) 시점이 활성화되어 있는지 여부.</summary>
+    public bool IsFirstPersonActive => _isFpsView || _isAdsActive;
+
     /// <summary>스코프 UI 오버레이가 현재 활성화되어 있는지 여부.</summary>
     public bool IsScopeOverlayActive => _isScopeOverlayActive;
+
+    /// <summary>1인칭 카메라 눈 앵커의 현재 월드 좌표.</summary>
+    public Vector3 FpsEyePosition => _fpsEyeAnchor != null
+        ? _fpsEyeAnchor.position
+        : (_localPlayer != null ? _localPlayer.GetCameraTargetPosition() : transform.position);
 
     /// <summary>일반 3인칭 플레이용 <see cref="CinemachineCamera"/> 참조.</summary>
     public CinemachineCamera TpsCamera => tpsCamera;
@@ -305,11 +366,28 @@ public class FpsAdsController : MonoBehaviour
     {
         if (_localPlayer == null || _fpsEyeAnchor == null) return;
 
-        _fpsEyeAnchor.SetPositionAndRotation(_localPlayer.GetCameraTargetPosition(), Quaternion.identity);
+        Vector3 eyePos = _localPlayer.GetCameraTargetPosition();
+        if (IsFirstPersonActive && fpsEyeLocalOffset.sqrMagnitude > 0.000001f)
+        {
+            Quaternion yawRot = Quaternion.Euler(0f, CurrentAimYaw, 0f);
+            eyePos += yawRot * fpsEyeLocalOffset;
+        }
+        _fpsEyeAnchor.SetPositionAndRotation(eyePos, Quaternion.identity);
 
         float dt = Time.deltaTime;
         if (dt > 0f)
         {
+            if (_isFpsView)
+            {
+                float targetBlend = _isAdsActive ? 1f : 0f;
+                float blendLerp = 1f - Mathf.Exp(-fpsToAdsBlendSpeed * dt);
+                _adsBlend = Mathf.Lerp(_adsBlend, targetBlend, blendLerp);
+                if (Mathf.Abs(_adsBlend - targetBlend) < 0.001f)
+                {
+                    _adsBlend = targetBlend;
+                }
+            }
+
             if (_targetWeaponKickZ > 0f)
             {
                 float returnLerp = 1f - Mathf.Exp(-adsWeaponKickReturnSpeed * dt);
@@ -331,12 +409,15 @@ public class FpsAdsController : MonoBehaviour
             }
         }
 
-        if (_isAdsActive && fpsAdsCamera != null)
+        if (IsFirstPersonActive && fpsAdsCamera != null)
         {
             WeaponDataSO weaponData = _localPlayer.CurrentEquippedWeaponData;
-            float targetFov = weaponData != null && weaponData.AdsFovOverride > 0f
+            float targetAdsFov = weaponData != null && weaponData.AdsFovOverride > 0f
                 ? weaponData.AdsFovOverride
                 : adsFov;
+            float targetFov = _isFpsView
+                ? Mathf.Lerp(fpsFov, targetAdsFov, _adsBlend)
+                : targetAdsFov;
             LensSettings lens = fpsAdsCamera.Lens;
             if (!Mathf.Approximately(lens.FieldOfView, targetFov)
                 || !Mathf.Approximately(lens.NearClipPlane, adsNearClipPlane))
@@ -416,6 +497,7 @@ public class FpsAdsController : MonoBehaviour
 
         _localPlayer = localPlayer;
         _localPlayerAnim = localPlayer != null ? localPlayer.GetComponent<PlayerAnim>() : null;
+        _cachedAnchorTransform = null;
 
         if (activeTpsCamera != null)
         {
@@ -455,7 +537,52 @@ public class FpsAdsController : MonoBehaviour
         ForceExitAds();
         _localPlayer = null;
         _localPlayerAnim = null;
+        _cachedAnchorTransform = null;
         _bodyRenderers.Clear();
+    }
+
+    /// <summary>일반 3인칭(TPS)과 일반 1인칭(FPS) 기본 시점을 전환한다. 정조준(ADS) 중에는 무시한다.</summary>
+    public void ToggleFpsView()
+    {
+        if (_isAdsActive || _localPlayer == null || fpsAdsCamera == null) return;
+        if (deathCamController != null && deathCamController.IsDeathCamActive) return;
+
+        if (_isFpsView)
+        {
+            _isFpsView = false;
+            _adsBlend = 0f;
+            DeactivateFirstPersonCamera();
+            return;
+        }
+
+        _isFpsView = true;
+        _adsBlend = 0f;
+        ActivateFirstPersonCamera(fpsFov, 1f);
+    }
+
+    /// <summary>현재 활성화된 카메라(TPS 또는 1인칭)의 마우스 시점 회전 입력을 켜거나 끈다.</summary>
+    public void SetCameraInputEnabled(bool enabled)
+    {
+        _isCameraInputAllowed = enabled;
+        bool isDeathCamActive = deathCamController != null && deathCamController.IsDeathCamActive;
+        bool allowLook = enabled && !isDeathCamActive;
+
+        if (_fpsInputAxisController != null)
+        {
+            _fpsInputAxisController.enabled = allowLook && IsFirstPersonActive;
+        }
+
+        if (_tpsInputAxisController != null)
+        {
+            _tpsInputAxisController.enabled = allowLook && !IsFirstPersonActive;
+        }
+    }
+
+    /// <summary>일반 1인칭(FPS)에서 <paramref name="weaponData"/>에 적용되는 전방(+Z) 오프셋 거리를 반환한다.</summary>
+    public float GetCurrentWeaponForwardOffset(WeaponDataSO weaponData)
+    {
+        float adjustmentZ = weaponData != null ? weaponData.FpsWeaponOffsetAdjustment.z : 0f;
+        return fpsWeaponLocalOffset.z + adjustmentZ;
     }
 
     /// <summary>현재 시점 각도를 유지한 채 1인칭 정조준(ADS) 모드로 진입한다.</summary>
@@ -464,76 +591,24 @@ public class FpsAdsController : MonoBehaviour
         if (_isAdsActive || _localPlayer == null || fpsAdsCamera == null) return;
         if (deathCamController != null && deathCamController.IsDeathCamActive) return;
 
-        if (_tpsWeaponFeedback == null && tpsCamera != null)
-        {
-            _tpsWeaponFeedback = tpsCamera.GetComponent<CinemachineWeaponFeedback>();
-        }
-        _tpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
-        _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
-        _targetWeaponKickZ = 0f;
-        _currentWeaponKickZ = 0f;
-
-        Camera mainCamera = Camera.main;
-        Vector3 lookForward = mainCamera != null
-            ? mainCamera.transform.forward
-            : (tpsCamera != null ? tpsCamera.transform.forward : _localPlayer.transform.forward);
-
-        float horizontalMag = new Vector2(lookForward.x, lookForward.z).magnitude;
-        float exactYaw = Mathf.DeltaAngle(0f, Mathf.Atan2(lookForward.x, lookForward.z) * Mathf.Rad2Deg);
-        float exactPitch = horizontalMag > 0.0001f || Mathf.Abs(lookForward.y) > 0.0001f
-            ? -Mathf.Atan2(lookForward.y, horizontalMag) * Mathf.Rad2Deg
-            : 0f;
-
-        if (_tpsOrbitalFollow != null)
-        {
-            CinemachineBrain brain = mainCamera != null ? mainCamera.GetComponent<CinemachineBrain>() : null;
-            bool isBlendingFromAds = brain != null && brain.IsBlending && brain.ActiveBlend != null
-                && brain.ActiveBlend.CamA == (ICinemachineCamera)fpsAdsCamera;
-            if (!isBlendingFromAds || !_hasTpsComposerPitchDelta)
-            {
-                _tpsComposerPitchDelta = exactPitch - _tpsOrbitalFollow.VerticalAxis.Value;
-                _hasTpsComposerPitchDelta = true;
-            }
-        }
-
-        if (_fpsEyeAnchor != null)
-        {
-            _fpsEyeAnchor.SetPositionAndRotation(_localPlayer.GetCameraTargetPosition(), Quaternion.identity);
-        }
-
-        if (_fpsPanTilt != null)
-        {
-            _fpsPanTilt.PanAxis.Value = _fpsPanTilt.PanAxis.ClampValue(exactYaw);
-            _fpsPanTilt.TiltAxis.Value = _fpsPanTilt.TiltAxis.ClampValue(exactPitch);
-        }
-
-        LensSettings lens = fpsAdsCamera.Lens;
-        lens.FieldOfView = weaponData != null && weaponData.AdsFovOverride > 0f
+        float targetAdsFov = weaponData != null && weaponData.AdsFovOverride > 0f
             ? weaponData.AdsFovOverride
             : adsFov;
-        lens.NearClipPlane = adsNearClipPlane;
-        fpsAdsCamera.Lens = lens;
+        float sensitivityScale = weaponData != null && weaponData.UsesScopeOverlay
+            ? weaponData.ScopeSensitivityMultiplier
+            : 1f;
 
-        fpsAdsCamera.Follow = _fpsEyeAnchor;
-        fpsAdsCamera.LookAt = null;
-        fpsAdsCamera.Priority = new PrioritySettings
+        if (_isFpsView)
         {
-            Enabled = true,
-            Value = activeAdsPriority
-        };
-
-        if (_tpsInputAxisController != null)
-        {
-            _tpsInputAxisController.enabled = false;
-        }
-
-        if (_fpsInputAxisController != null)
-        {
-            float sensitivityScale = weaponData != null && weaponData.UsesScopeOverlay
-                ? weaponData.ScopeSensitivityMultiplier
-                : 1f;
+            _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
+            _targetWeaponKickZ = 0f;
+            _currentWeaponKickZ = 0f;
             ApplyFpsSensitivityMultiplier(sensitivityScale);
-            _fpsInputAxisController.enabled = true;
+        }
+        else
+        {
+            _adsBlend = 1f;
+            ActivateFirstPersonCamera(targetAdsFov, sensitivityScale);
         }
 
         if (scopeOverlayImage != null && weaponData != null && weaponData.UsesScopeOverlay)
@@ -551,7 +626,7 @@ public class FpsAdsController : MonoBehaviour
         _isAdsActive = true;
     }
 
-    /// <summary>현재 1인칭 시점 각도를 3인칭 카메라에 동기화하며 3인칭(TPS) 모드로 복귀한다.</summary>
+    /// <summary>1인칭 정조준을 종료하고 원래 기본 시점(FPS 또는 TPS)으로 복귀한다.</summary>
     public void ExitAds()
     {
         if (!_isAdsActive) return;
@@ -559,57 +634,41 @@ public class FpsAdsController : MonoBehaviour
         _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
         _targetWeaponKickZ = 0f;
         _currentWeaponKickZ = 0f;
-
-        if (_tpsOrbitalFollow != null)
-        {
-            float yaw = CurrentAimYaw;
-            float pitch = CurrentAimPitch;
-            float targetVertical = _hasTpsComposerPitchDelta ? pitch - _tpsComposerPitchDelta : pitch;
-
-            _tpsOrbitalFollow.HorizontalAxis.Value = _tpsOrbitalFollow.HorizontalAxis.ClampValue(yaw);
-            _tpsOrbitalFollow.VerticalAxis.Value = _tpsOrbitalFollow.VerticalAxis.ClampValue(targetVertical);
-        }
-
         _isAdsActive = false;
+
         SetScopeOverlayVisible(false);
         SetHandsHidden(false);
         ApplyFpsSensitivityMultiplier(1f);
 
-        if (_fpsInputAxisController != null)
-        {
-            _fpsInputAxisController.enabled = false;
-        }
-
-        if (fpsAdsCamera != null)
-        {
-            fpsAdsCamera.Priority = new PrioritySettings
-            {
-                Enabled = true,
-                Value = inactiveAdsPriority
-            };
-        }
-
         bool isDeathCamActive = deathCamController != null && deathCamController.IsDeathCamActive;
-        if (!isDeathCamActive)
+        if (!isDeathCamActive && hideCrosshairInAds && crosshairObject != null)
         {
-            if (_tpsInputAxisController != null)
-            {
-                _tpsInputAxisController.enabled = true;
-            }
-
-            if (hideCrosshairInAds && crosshairObject != null)
-            {
-                crosshairObject.SetActive(true);
-            }
+            crosshairObject.SetActive(true);
         }
+
+        if (_isFpsView)
+        {
+            if (_fpsInputAxisController != null)
+            {
+                _fpsInputAxisController.enabled = _isCameraInputAllowed && !isDeathCamActive;
+            }
+            return;
+        }
+
+        DeactivateFirstPersonCamera();
     }
 
-    /// <summary>사망·리스폰·연결 종료 시 1인칭 정조준 상태와 로컬 몸체 가시성을 즉시 원복한다.</summary>
+    /// <summary>사망·리스폰·매치 종료 시 1인칭(FPS 및 ADS) 상태와 로컬 몸체 가시성을 즉시 원복한다.</summary>
     public void ForceExitAds()
     {
-        if (_isAdsActive)
+        bool wasFirstPerson = IsFirstPersonActive;
+        _isAdsActive = false;
+        _isFpsView = false;
+        _adsBlend = 0f;
+
+        if (wasFirstPerson)
         {
-            ExitAds();
+            DeactivateFirstPersonCamera();
         }
         else
         {
@@ -637,14 +696,22 @@ public class FpsAdsController : MonoBehaviour
         SetViewmodelShadowsSuppressed(false);
         SetHandsHidden(false);
         SetBodyHidden(false);
+
+        bool isDeathCamActive = deathCamController != null && deathCamController.IsDeathCamActive;
+        if (!isDeathCamActive && hideCrosshairInAds && crosshairObject != null)
+        {
+            crosshairObject.SetActive(true);
+        }
     }
 
-    /// <summary>1인칭 정조준 배율을 적용해 <paramref name="weaponData"/> 발사 반동, 미세 펄스 셰이크 및 총기 Z축 후퇴 반동을 실행한다.</summary>
+    /// <summary>현재 1인칭 모드(FPS 또는 ADS) 배율을 적용해 <paramref name="weaponData"/> 발사 반동, 미세 펄스 셰이크 및 총기 Z축 후퇴 반동을 실행한다.</summary>
     public void ApplyWeaponFeedback(WeaponDataSO weaponData)
     {
-        if (!_isAdsActive || weaponData == null) return;
+        if (!IsFirstPersonActive || weaponData == null) return;
 
-        _fpsWeaponFeedback?.ApplyWeaponFeedback(weaponData, adsRecoilMultiplier, adsShakeMultiplier);
+        float recoilMult = _isAdsActive ? adsRecoilMultiplier : fpsHipfireRecoilMultiplier;
+        float shakeMult = _isAdsActive ? adsShakeMultiplier : fpsHipfireShakeMultiplier;
+        _fpsWeaponFeedback?.ApplyWeaponFeedback(weaponData, recoilMult, shakeMult);
 
         float kickAmount = weaponData.AdsKickbackZOverride > 0f
             ? weaponData.AdsKickbackZOverride
@@ -679,9 +746,9 @@ public class FpsAdsController : MonoBehaviour
             return;
         }
 
-        bool isBlendingToAds = brain != null && brain.IsBlending && brain.ActiveBlend != null
+        bool isBlendingToFps = brain != null && brain.IsBlending && brain.ActiveBlend != null
             && brain.ActiveBlend.CamB == (ICinemachineCamera)fpsAdsCamera;
-        bool isBlendingFromAds = brain != null && brain.IsBlending && brain.ActiveBlend != null
+        bool isBlendingFromFps = brain != null && brain.IsBlending && brain.ActiveBlend != null
             && brain.ActiveBlend.CamA == (ICinemachineCamera)fpsAdsCamera;
 
         WeaponDataSO weaponData = _localPlayer.CurrentEquippedWeaponData;
@@ -689,14 +756,15 @@ public class FpsAdsController : MonoBehaviour
         bool shouldShowScope = false;
         float alignWeight;
 
-        if (_isAdsActive)
+        if (IsFirstPersonActive)
         {
-            float blendWeight = isBlendingToAds ? brain.ActiveBlend.BlendWeight : 1f;
+            float blendWeight = isBlendingToFps ? brain.ActiveBlend.BlendWeight : 1f;
+            float effectiveAdsWeight = _isFpsView ? (_adsBlend * blendWeight) : (_isAdsActive ? blendWeight : 0f);
             shouldHideBody = blendWeight >= BodyHideBlendThreshold;
-            shouldShowScope = weaponData != null && weaponData.UsesScopeOverlay && blendWeight >= scopeOverlayBlendThreshold;
+            shouldShowScope = _isAdsActive && weaponData != null && weaponData.UsesScopeOverlay && effectiveAdsWeight >= scopeOverlayBlendThreshold;
             alignWeight = Mathf.SmoothStep(0f, 1f, blendWeight);
         }
-        else if (isBlendingFromAds)
+        else if (isBlendingFromFps)
         {
             float blendWeight = brain.ActiveBlend.BlendWeight;
             shouldHideBody = blendWeight < BodyHideBlendThreshold;
@@ -713,31 +781,83 @@ public class FpsAdsController : MonoBehaviour
         SetHandsHidden(shouldShowScope);
         SetScopeOverlayVisible(shouldShowScope);
 
-        if (alignWeight <= 0.0001f) return;
+        if (alignWeight <= 0.0001f || _localPlayer.IsRagdollIdle) return;
 
         Transform aimPivot = _localPlayer.AimPitchTarget;
-        Transform adsAnchor = _localPlayerAnim != null ? _localPlayerAnim.CurrentAdsCameraAnchor : null;
-        if (aimPivot == null || adsAnchor == null) return;
+        if (aimPivot == null) return;
 
-        Vector3 localOffset = weaponData != null ? weaponData.AdsAnchorLocalOffset : Vector3.zero;
-        Vector3 localRotOffset = weaponData != null ? weaponData.AdsAnchorLocalRotationOffset : Vector3.zero;
-
-        Vector3 anchorWorldPos = adsAnchor.TransformPoint(localOffset);
-        Quaternion anchorWorldRot = adsAnchor.rotation * Quaternion.Euler(localRotOffset);
+        Quaternion camRot = fpsAdsCamera.State.GetFinalOrientation();
+        Vector3 camPos = fpsAdsCamera.State.GetFinalPosition();
+        float wallTuckAngle = _localPlayer.CurrentWallTuckAngle * (1f - _adsBlend);
+        Quaternion wallTuckRot = wallTuckAngle > 0.001f
+            ? Quaternion.Euler(-wallTuckAngle, 0f, 0f)
+            : Quaternion.identity;
 
         Vector3 originalPivotPos = aimPivot.position;
         Quaternion originalPivotRot = aimPivot.rotation;
+        Vector3 alignedPivotPos;
+        Quaternion alignedPivotRot;
 
-        Quaternion targetRot = fpsAdsCamera.State.GetFinalOrientation();
-        Vector3 targetPos = fpsAdsCamera.State.GetFinalPosition();
+        Transform adsAnchor = _localPlayerAnim != null ? _localPlayerAnim.CurrentAdsCameraAnchor : null;
+        bool isPlayingHandAction = !_isAdsActive
+            && _localPlayerAnim != null
+            && (_localPlayerAnim.IsReloadAnimationActive
+                || _localPlayerAnim.IsDrawAnimationActive
+                || _localPlayerAnim.IsSwappingWeapon);
 
-        Quaternion rotDelta = targetRot * Quaternion.Inverse(anchorWorldRot);
-        Quaternion alignedPivotRot = rotDelta * originalPivotRot;
-        Vector3 rotatedAnchorOffset = rotDelta * (anchorWorldPos - originalPivotPos);
-        Vector3 pullbackOffset = _currentWeaponKickZ > 0f
-            ? (targetRot * Vector3.forward) * (_currentWeaponKickZ * alignWeight)
-            : Vector3.zero;
-        Vector3 alignedPivotPos = targetPos - rotatedAnchorOffset - pullbackOffset;
+        if (adsAnchor != null)
+        {
+            Vector3 adsLocalOffset = weaponData != null ? weaponData.AdsAnchorLocalOffset : Vector3.zero;
+            Vector3 adsLocalRotOffset = weaponData != null ? weaponData.AdsAnchorLocalRotationOffset : Vector3.zero;
+            Vector3 hipfireCamOffset = fpsWeaponLocalOffset
+                + (weaponData != null ? weaponData.FpsWeaponOffsetAdjustment : Vector3.zero);
+            Vector3 hipfireCamRot = fpsWeaponLocalRotation
+                + (weaponData != null ? weaponData.FpsWeaponRotationAdjustment : Vector3.zero);
+
+            Vector3 desiredAnchorCamPos = Vector3.Lerp(hipfireCamOffset, Vector3.zero, _adsBlend);
+            Quaternion desiredAnchorCamRot = Quaternion.Slerp(Quaternion.Euler(hipfireCamRot), Quaternion.identity, _adsBlend);
+
+            Vector3 targetAnchorWorldPos = camPos + camRot * desiredAnchorCamPos;
+            Quaternion targetAnchorWorldRot = camRot * desiredAnchorCamRot * wallTuckRot;
+            Vector3 pullbackOffset = _currentWeaponKickZ > 0f
+                ? (camRot * Vector3.forward) * (_currentWeaponKickZ * alignWeight)
+                : Vector3.zero;
+
+            if (isPlayingHandAction)
+            {
+                if (_cachedAnchorTransform == adsAnchor)
+                {
+                    alignedPivotRot = targetAnchorWorldRot * Quaternion.Inverse(_cachedAnchorLocalRotInPivot);
+                    Vector3 rotatedLocalAnchor = alignedPivotRot * Vector3.Scale(_cachedAnchorLocalPosInPivot, aimPivot.lossyScale);
+                    alignedPivotPos = targetAnchorWorldPos - rotatedLocalAnchor - pullbackOffset;
+                }
+                else
+                {
+                    alignedPivotPos = camPos + camRot * fpsUnarmedHandsLocalOffset - pullbackOffset;
+                    alignedPivotRot = camRot * Quaternion.Euler(fpsUnarmedHandsLocalRotation) * wallTuckRot;
+                }
+            }
+            else
+            {
+                Vector3 anchorWorldPos = adsAnchor.TransformPoint(adsLocalOffset);
+                Quaternion anchorWorldRot = adsAnchor.rotation * Quaternion.Euler(adsLocalRotOffset);
+
+                _cachedAnchorTransform = adsAnchor;
+                _cachedAnchorLocalPosInPivot = aimPivot.InverseTransformPoint(anchorWorldPos);
+                _cachedAnchorLocalRotInPivot = Quaternion.Inverse(originalPivotRot) * anchorWorldRot;
+
+                Quaternion rotDelta = targetAnchorWorldRot * Quaternion.Inverse(anchorWorldRot);
+                alignedPivotRot = rotDelta * originalPivotRot;
+                Vector3 rotatedAnchorOffset = rotDelta * (anchorWorldPos - originalPivotPos);
+                alignedPivotPos = targetAnchorWorldPos - rotatedAnchorOffset - pullbackOffset;
+            }
+        }
+        else
+        {
+            _cachedAnchorTransform = null;
+            alignedPivotPos = camPos + camRot * fpsUnarmedHandsLocalOffset;
+            alignedPivotRot = camRot * Quaternion.Euler(fpsUnarmedHandsLocalRotation) * wallTuckRot;
+        }
 
         if (alignWeight >= 0.999f)
         {
@@ -754,6 +874,122 @@ public class FpsAdsController : MonoBehaviour
     // ***************************************************************
     // Helpers
     // ***************************************************************
+
+    /// <summary>현재 3인칭 시점 각도를 1인칭 카메라에 동기화하고 1인칭 카메라 우선순위와 입력을 활성화한다.</summary>
+    private void ActivateFirstPersonCamera(float initialFov, float sensitivityScale)
+    {
+        if (_tpsWeaponFeedback == null && tpsCamera != null)
+        {
+            _tpsWeaponFeedback = tpsCamera.GetComponent<CinemachineWeaponFeedback>();
+        }
+        _tpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
+        _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
+        _targetWeaponKickZ = 0f;
+        _currentWeaponKickZ = 0f;
+
+        Camera mainCamera = Camera.main;
+        Vector3 lookForward = mainCamera != null
+            ? mainCamera.transform.forward
+            : (tpsCamera != null ? tpsCamera.transform.forward : _localPlayer.transform.forward);
+
+        float horizontalMag = new Vector2(lookForward.x, lookForward.z).magnitude;
+        float exactYaw = Mathf.DeltaAngle(0f, Mathf.Atan2(lookForward.x, lookForward.z) * Mathf.Rad2Deg);
+        float exactPitch = horizontalMag > 0.0001f || Mathf.Abs(lookForward.y) > 0.0001f
+            ? -Mathf.Atan2(lookForward.y, horizontalMag) * Mathf.Rad2Deg
+            : 0f;
+
+        if (_tpsOrbitalFollow != null)
+        {
+            CinemachineBrain brain = mainCamera != null ? mainCamera.GetComponent<CinemachineBrain>() : null;
+            bool isBlendingFromFps = brain != null && brain.IsBlending && brain.ActiveBlend != null
+                && brain.ActiveBlend.CamA == (ICinemachineCamera)fpsAdsCamera;
+            if (!isBlendingFromFps || !_hasTpsComposerPitchDelta)
+            {
+                _tpsComposerPitchDelta = exactPitch - _tpsOrbitalFollow.VerticalAxis.Value;
+                _hasTpsComposerPitchDelta = true;
+            }
+        }
+
+        if (_fpsEyeAnchor != null)
+        {
+            Vector3 eyePos = _localPlayer.GetCameraTargetPosition();
+            if (fpsEyeLocalOffset.sqrMagnitude > 0.000001f)
+            {
+                eyePos += Quaternion.Euler(0f, exactYaw, 0f) * fpsEyeLocalOffset;
+            }
+            _fpsEyeAnchor.SetPositionAndRotation(eyePos, Quaternion.identity);
+        }
+
+        if (_fpsPanTilt != null)
+        {
+            _fpsPanTilt.PanAxis.Value = _fpsPanTilt.PanAxis.ClampValue(exactYaw);
+            _fpsPanTilt.TiltAxis.Value = _fpsPanTilt.TiltAxis.ClampValue(exactPitch);
+        }
+
+        LensSettings lens = fpsAdsCamera.Lens;
+        lens.FieldOfView = initialFov;
+        lens.NearClipPlane = adsNearClipPlane;
+        fpsAdsCamera.Lens = lens;
+
+        fpsAdsCamera.Follow = _fpsEyeAnchor;
+        fpsAdsCamera.LookAt = null;
+        fpsAdsCamera.Priority = new PrioritySettings
+        {
+            Enabled = true,
+            Value = activeAdsPriority
+        };
+
+        if (_tpsInputAxisController != null)
+        {
+            _tpsInputAxisController.enabled = false;
+        }
+
+        if (_fpsInputAxisController != null)
+        {
+            ApplyFpsSensitivityMultiplier(sensitivityScale);
+            _fpsInputAxisController.enabled = _isCameraInputAllowed;
+        }
+    }
+
+    /// <summary>1인칭 시점 각도를 3인칭 카메라에 동기화하고 1인칭 카메라 우선순위와 입력을 비활성화한다.</summary>
+    private void DeactivateFirstPersonCamera()
+    {
+        _fpsWeaponFeedback?.ResetFeedback(includeExplosionShake: false);
+        _targetWeaponKickZ = 0f;
+        _currentWeaponKickZ = 0f;
+
+        if (_tpsOrbitalFollow != null)
+        {
+            float yaw = CurrentAimYaw;
+            float pitch = CurrentAimPitch;
+            float targetVertical = _hasTpsComposerPitchDelta ? pitch - _tpsComposerPitchDelta : pitch;
+
+            _tpsOrbitalFollow.HorizontalAxis.Value = _tpsOrbitalFollow.HorizontalAxis.ClampValue(yaw);
+            _tpsOrbitalFollow.VerticalAxis.Value = _tpsOrbitalFollow.VerticalAxis.ClampValue(targetVertical);
+        }
+
+        ApplyFpsSensitivityMultiplier(1f);
+
+        if (_fpsInputAxisController != null)
+        {
+            _fpsInputAxisController.enabled = false;
+        }
+
+        if (fpsAdsCamera != null)
+        {
+            fpsAdsCamera.Priority = new PrioritySettings
+            {
+                Enabled = true,
+                Value = inactiveAdsPriority
+            };
+        }
+
+        bool isDeathCamActive = deathCamController != null && deathCamController.IsDeathCamActive;
+        if (!isDeathCamActive && _tpsInputAxisController != null)
+        {
+            _tpsInputAxisController.enabled = _isCameraInputAllowed;
+        }
+    }
 
     /// <summary>로컬 소유자 몸체 렌더러를 그림자까지 포함해 숨기거나 원본 활성 상태로 복원한다.</summary>
     private void SetBodyHidden(bool hidden)

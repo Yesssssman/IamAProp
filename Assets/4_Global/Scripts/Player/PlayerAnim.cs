@@ -657,7 +657,8 @@ public class PlayerAnim : PropAnimBase
             _casingPool[slot] = casing;
         }
 
-        casing.Launch(_currentCasingEjectPoint.position, _currentCasingEjectPoint.rotation);
+        Vector3 inheritedVelocity = _propEntity != null ? _propEntity.PlanarVelocity : Vector3.zero;
+        casing.Launch(_currentCasingEjectPoint.position, _currentCasingEjectPoint.rotation, inheritedVelocity);
     }
 
     /// <inheritdoc/>
@@ -1120,8 +1121,7 @@ public class PlayerAnim : PropAnimBase
             if (weaponData != null && weaponData.EquippedPrefab != null)
             {
                 GameObject weaponObject = Instantiate(weaponData.EquippedPrefab);
-                Collider weaponCollider = weaponObject.GetComponent<Collider>();
-                if (weaponCollider != null)
+                foreach (Collider weaponCollider in weaponObject.GetComponentsInChildren<Collider>(true))
                 {
                     weaponCollider.enabled = false;
                 }

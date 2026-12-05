@@ -34,6 +34,10 @@ public class EjectedCasing : MonoBehaviour
     [Range(0f, 45f)]
     [SerializeField] private float ejectSpreadAngle = 11f;
 
+    /// <summary>발사자 수평 이동 속도를 탄피 초기 속도에 반영하는 관성 배율.</summary>
+    [Min(0f)]
+    [SerializeField] private float inheritVelocityMultiplier = 1f;
+
     /// <summary>배출 직후 로컬 축 기준 초기 회전 각속도 최소값 (rad/s).</summary>
     [SerializeField] private Vector3 angularSpeedMin = new(7f, -2f, -11f);
 
@@ -61,9 +65,16 @@ public class EjectedCasing : MonoBehaviour
             terrainMask = DefaultTerrainCollisionMask;
         }
 
+        int excludeMask = ~terrainMask;
         if (_rb != null)
         {
-            _rb.excludeLayers = ~terrainMask;
+            _rb.excludeLayers = excludeMask;
+        }
+
+        Collider casingCollider = GetComponent<Collider>();
+        if (casingCollider != null)
+        {
+            casingCollider.excludeLayers = excludeMask;
         }
     }
 
@@ -80,8 +91,8 @@ public class EjectedCasing : MonoBehaviour
     // Public Control API
     // ***************************************************************
 
-    /// <summary><paramref name="position"/>에서 <paramref name="rotation"/>의 <c>+Z</c> 방향으로 탄피를 물리 배출한다.</summary>
-    public void Launch(Vector3 position, Quaternion rotation)
+    /// <summary><paramref name="position"/>에서 <paramref name="rotation"/>의 <c>+Z</c> 방향으로 <paramref name="inheritedVelocity"/> 관성을 더해 탄피를 물리 배출한다.</summary>
+    public void Launch(Vector3 position, Quaternion rotation, Vector3 inheritedVelocity = default)
     {
         // 활성 상태 탄피를 재사용할 때 보간(Interpolate) 잔상과 이전 물리 상태를 초기화하기 위해 비활성화 후 재배치한다.
         if (gameObject.activeSelf)
@@ -117,7 +128,7 @@ public class EjectedCasing : MonoBehaviour
             Random.Range(Mathf.Min(angularSpeedMin.y, angularSpeedMax.y), Mathf.Max(angularSpeedMin.y, angularSpeedMax.y)),
             Random.Range(Mathf.Min(angularSpeedMin.z, angularSpeedMax.z), Mathf.Max(angularSpeedMin.z, angularSpeedMax.z)));
 
-        _rb.linearVelocity = launchDir * speed;
+        _rb.linearVelocity = inheritedVelocity * inheritVelocityMultiplier + launchDir * speed;
         _rb.angularVelocity = rotation * localAngularVel;
     }
 }

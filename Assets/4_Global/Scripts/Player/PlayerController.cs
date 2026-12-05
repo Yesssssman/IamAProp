@@ -146,8 +146,14 @@ public class PlayerController : PropControllerBase
     /// <summary>현재 장착 중인 무기의 <see cref="WeaponDataSO"/> 에셋.</summary>
     public WeaponDataSO CurrentEquippedWeaponData => _weaponInventory != null ? _weaponInventory.EquippedWeaponData : null;
 
+    /// <summary>현재 일반 1인칭(FPS) 시점 모드가 활성화되어 있는지 여부.</summary>
+    public bool IsFpsView => _fpsAdsController != null && _fpsAdsController.IsFpsView;
+
     /// <summary>현재 1인칭 정조준(ADS) 모드가 활성화되어 있는지 여부.</summary>
     public bool IsAdsActive => _fpsAdsController != null && _fpsAdsController.IsAdsActive;
+
+    /// <summary>일반 1인칭(FPS) 또는 1인칭 정조준(ADS) 시점이 활성화되어 있는지 여부.</summary>
+    public bool IsFirstPersonActive => _fpsAdsController != null && _fpsAdsController.IsFirstPersonActive;
 
     /// <summary>벽 근접 감지로 현재 적용 중인 총구 상향 회전 각도 (도 단위).</summary>
     public float CurrentWallTuckAngle => _currentWallTuckAngle;
@@ -216,16 +222,20 @@ public class PlayerController : PropControllerBase
 
             Transform adsAnchor = _playerAnimComponent.CurrentAdsCameraAnchor;
             if (IsOwner
-                && IsAdsActive
+                && IsFirstPersonActive
                 && _fpsAdsController != null
                 && _fpsAdsController.FpsAdsCamera != null
                 && adsAnchor != null)
             {
-                Quaternion adsRot = _fpsAdsController.FpsAdsCamera.State.GetFinalOrientation();
-                castOrigin = GetCameraTargetPosition();
-                castDir = adsRot * Vector3.forward;
-                upAxis = adsRot * Vector3.up;
-                barrelLength = Vector3.Distance(adsAnchor.position, restMuzzlePos);
+                Quaternion fpsRot = _fpsAdsController.FpsAdsCamera.State.GetFinalOrientation();
+                castOrigin = _fpsAdsController.FpsEyePosition;
+                castDir = fpsRot * Vector3.forward;
+                upAxis = fpsRot * Vector3.up;
+                float anchorToMuzzle = Vector3.Distance(adsAnchor.position, restMuzzlePos);
+                float hipfireForward = IsAdsActive
+                    ? 0f
+                    : Mathf.Max(0f, _fpsAdsController.GetCurrentWeaponForwardOffset(equippedWeapon));
+                barrelLength = anchorToMuzzle + hipfireForward;
             }
             else
             {
@@ -404,6 +414,7 @@ public class PlayerController : PropControllerBase
         _inputActions.Player.Attack.canceled += OnAttackEnd;
         _inputActions.Player.Jump.started += OnJump;
         _inputActions.Player.ChgWeapon.started += ChangeWeaponMode;
+        _inputActions.Player.ChangeView.started += OnChangeViewStarted;
         _inputActions.Player.Reload.started += OnReloadStarted;
         _inputActions.Player.Pickup.started += OnPickupStarted;
         _inputActions.Player.DropWeapon.started += OnDropWeaponStarted;
@@ -475,6 +486,7 @@ public class PlayerController : PropControllerBase
         }
 
         _fpsAdsController?.BindLocalPlayer(this, cam);
+        _fpsAdsController?.SetCameraInputEnabled(allowGameplayInput);
 
         if (_weaponInventory != null)
         {
@@ -551,6 +563,7 @@ public class PlayerController : PropControllerBase
         _inputActions.Player.Attack.canceled -= OnAttackEnd;
         _inputActions.Player.Jump.started -= OnJump;
         _inputActions.Player.ChgWeapon.started -= ChangeWeaponMode;
+        _inputActions.Player.ChangeView.started -= OnChangeViewStarted;
         _inputActions.Player.Reload.started -= OnReloadStarted;
         _inputActions.Player.Pickup.started -= OnPickupStarted;
         _inputActions.Player.DropWeapon.started -= OnDropWeaponStarted;
@@ -623,7 +636,7 @@ public class PlayerController : PropControllerBase
         EWeaponSlotType weaponSlot = GetCurrentWeaponSlot();
         bool isAiming = _propAnim != null && _propAnim.CurrentWeaponType != EWeaponType.Hide;
         float aimYaw = cameraYaw;
-        if (isAiming && !IsAdsActive)
+        if (isAiming && !IsFirstPersonActive)
         {
             Vector3 aimPoint = GetAimPoint();
             Vector3 toAim = aimPoint - transform.position;
@@ -650,7 +663,7 @@ public class PlayerController : PropControllerBase
         bool isAiming = _propAnim != null && _propAnim.CurrentWeaponType != EWeaponType.Hide;
         if (!isAiming) return 0f;
 
-        if (IsAdsActive && _fpsAdsController != null)
+        if (IsFirstPersonActive && _fpsAdsController != null)
         {
             return Mathf.Clamp(_fpsAdsController.CurrentAimPitch, MinAimPitch, MaxAimPitch);
         }
@@ -715,7 +728,7 @@ public class PlayerController : PropControllerBase
             _weaponController?.CancelCombatActions();
             if (IsOwner)
             {
-                _fpsAdsController?.ForceExitAds();
+                _fpsAdsController?.ExitAds();
             }
             return;
         }
@@ -727,10 +740,18 @@ public class PlayerController : PropControllerBase
         }
     }
 
-    /// <summary>로컬 소유자의 3인칭 시점 마우스 회전 입력을 켜거나 끈다.</summary>
+    /// <summary>로컬 소유자의 활성 카메라(TPS 또는 1인칭) 마우스 회전 입력을 켜거나 끈다.</summary>
     public void SetCameraInputEnabled(bool enabled)
     {
-        if (!IsOwner || _boundTpsCamera == null) return;
+        if (!IsOwner) return;
+
+        if (_fpsAdsController != null)
+        {
+            _fpsAdsController.SetCameraInputEnabled(enabled);
+            return;
+        }
+
+        if (_boundTpsCamera == null) return;
 
         CinemachineInputAxisController axisController = _boundTpsCamera.GetComponent<CinemachineInputAxisController>();
         if (axisController != null)
@@ -751,7 +772,7 @@ public class PlayerController : PropControllerBase
     {
         if (!IsOwner || IsDead || weaponData == null) return;
 
-        if (IsAdsActive && _fpsAdsController != null)
+        if (IsFirstPersonActive && _fpsAdsController != null)
         {
             _fpsAdsController.ApplyWeaponFeedback(weaponData);
             return;
@@ -772,7 +793,7 @@ public class PlayerController : PropControllerBase
     /// <summary>조준 및 히트스캔 발사의 기준이 되는 월드 원점을 반환한다.</summary>
     public Vector3 GetFireOrigin()
     {
-        if (IsOwner && IsAdsActive && Camera.main != null)
+        if (IsOwner && IsFirstPersonActive && Camera.main != null)
         {
             return Camera.main.transform.position;
         }
@@ -794,7 +815,7 @@ public class PlayerController : PropControllerBase
         }
 
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        float minDistance = IsAdsActive ? 0f : Vector3.Distance(ray.origin, GetFireOrigin());
+        float minDistance = IsFirstPersonActive ? 0f : Vector3.Distance(ray.origin, GetFireOrigin());
 
         int hitCount = Physics.RaycastNonAlloc(
             ray,
@@ -937,6 +958,15 @@ public class PlayerController : PropControllerBase
         _fpsAdsController?.ExitAds();
         _weaponController?.SetFireInput(false);
         _propAnim?.SetWeaponMode(weaponType);
+    }
+
+    /// <summary><c>V</c> 입력 시 일반 3인칭(TPS)과 일반 1인칭(FPS) 기본 시점을 전환한다.</summary>
+    private void OnChangeViewStarted(InputAction.CallbackContext context)
+    {
+        if (!IsOwner || IsDead || _isInputLocked || IsAdsActive) return;
+        if (_deathCamController != null && _deathCamController.IsDeathCamActive) return;
+
+        _fpsAdsController?.ToggleFpsView();
     }
 
     /// <summary>재장전 입력 시 무기 재장전 시퀀스를 요청한다.</summary>

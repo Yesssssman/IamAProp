@@ -238,7 +238,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 778718737843570069}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00000013767877, y: 0.7071068, z: -0.70710677, w: 0.00000013767878}
+  m_LocalRotation: {x: 0, y: 0, z: 1, w: -0.00000004371139}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
   m_ConstrainProportionsScale: 0
@@ -252,7 +252,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 778718737843570069}
-  m_Mesh: {fileID: 710988827277393457, guid: 01c87bd73a6ea7e40969cd1cd30d6ff2, type: 3}
+  m_Mesh: {fileID: 710988827277393457, guid: 6c87760590ff5483c95c6be3ec14d966, type: 3}
 --- !u!23 &5074430353873005526
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -407,59 +407,6 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 6.8999996, y: 0.27, z: 5.74}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &1451659335330123669
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 9146404902819240039}
-  - component: {fileID: 1933898081860986151}
-  m_Layer: 8
-  m_Name: Canopy_Post_BL
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &9146404902819240039
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1451659335330123669}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.125, y: 3.7849998, z: 1.925}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4868059256529351000}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1933898081860986151
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1451659335330123669}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.25, y: 1.8299999, z: 0.25}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1541020354730218031
 GameObject:
@@ -673,59 +620,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 7.3, y: 0.21999979, z: 5.26}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &2571650091052785552
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6739013457480696962}
-  - component: {fileID: 4906257603979272582}
-  m_Layer: 8
-  m_Name: Canopy_Post_BR
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6739013457480696962
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2571650091052785552}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.375, y: 3.7849998, z: 1.925}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4868059256529351000}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4906257603979272582
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2571650091052785552}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.25, y: 1.8299999, z: 0.25}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &3026379906776214644
 GameObject:
   m_ObjectHideFlags: 0
@@ -865,7 +759,6 @@ Transform:
   - {fileID: 2604199027635390176}
   - {fileID: 3198602544159133428}
   - {fileID: 3055945980238998252}
-  - {fileID: 3461959542083962726}
   - {fileID: 4501362928180331202}
   - {fileID: 7392569441009130045}
   - {fileID: 3585390634128990615}
@@ -905,6 +798,7 @@ Transform:
   - {fileID: 4868059256529351000}
   - {fileID: 981082176521073518}
   - {fileID: 7538345188328816479}
+  - {fileID: 8919617879697372182}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5338098251133246070
@@ -959,165 +853,6 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.94, y: 2.87, z: 0.3800001}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &5457686165042160119
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3461959542083962726}
-  - component: {fileID: 6588652997731627837}
-  m_Layer: 3
-  m_Name: Roof_Canopy
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3461959542083962726
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5457686165042160119}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.88, y: 4.76, z: 0.42500007}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 981082176521073518}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &6588652997731627837
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5457686165042160119}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 4.8599997, y: 0.20000029, z: 3.41}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &5487279524355363497
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4932198867219507730}
-  - component: {fileID: 1995532724894690101}
-  m_Layer: 8
-  m_Name: Canopy_Post_FR
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4932198867219507730
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5487279524355363497}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.375, y: 3.7849998, z: -1.125}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4868059256529351000}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1995532724894690101
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5487279524355363497}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.25, y: 1.8299999, z: 0.25}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &5504015227057387885
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 9144997564265311081}
-  - component: {fileID: 4963538217548324245}
-  m_Layer: 8
-  m_Name: Canopy_Post_FL
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &9144997564265311081
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5504015227057387885}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.125, y: 3.7849998, z: -1.125}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4868059256529351000}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4963538217548324245
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5504015227057387885}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.25, y: 1.8299999, z: 0.25}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &6017205403067992885
 GameObject:
@@ -1471,10 +1206,6 @@ Transform:
   - {fileID: 7812831630146886447}
   - {fileID: 7848524158851498207}
   - {fileID: 2863013784301316871}
-  - {fileID: 9144997564265311081}
-  - {fileID: 4932198867219507730}
-  - {fileID: 9146404902819240039}
-  - {fileID: 6739013457480696962}
   - {fileID: 4137956843550317813}
   - {fileID: 6014705887021984032}
   - {fileID: 5375978605408921033}
@@ -1694,6 +1425,68 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 3426594451592635298, guid: 99bb4044d796248d19b81845df522f24, type: 3}
   m_PrefabInstance: {fileID: 6412998282354638507}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6704262160897958367
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4124950486737963565}
+    m_Modifications:
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.8807
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.7888
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.4327
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5760521805018978628, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+      propertyPath: m_Name
+      value: Canopy_Rooftop
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+--- !u!4 &8919617879697372182 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2792948505444865481, guid: 14ad79e9f1a284573bf3a3c5daa0d549, type: 3}
+  m_PrefabInstance: {fileID: 6704262160897958367}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7091868453142102775
 PrefabInstance:
