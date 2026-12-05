@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 206f7b4b0d2364210802cd54d4e90923, type: 3}
+  m_Name: WoodenTable1PropData
+  m_EditorClassIdentifier: Assembly-CSharp::PropDataSO
+  propType: 18
+  propTemplate: {fileID: 11400000, guid: c5d7eff3d58dc4967a552d55d104f25d, type: 2}
+  rotationSmoothTime: 0
+  jumpForce: 15
+  directionalJumpForce: 6
+  directionalJumpThresholdSqr: 0.0001
+  pushForce: 2.5
+  stationaryPushMultiplier: 0.5
+  movingPushMultiplier: 1
+  ragdollToppleSpeed: 3.5
+  downwardForce: 0.5
+  rigidbodyMass: 3
+  rigidbodyLinearDamping: 1
+  rigidbodyAngularDamping: 0.1
+  groundCheckRadius: 0.2
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 8
+  bodyClips:
+    hideClip: {fileID: -4545021667044871328, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    runClip: {fileID: 6318129424140981062, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    jumpClip: {fileID: -8072880732104376058, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    fallClip: {fileID: -3843222702384925077, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimIdleClip: {fileID: -6931066230946884766, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunClip: {fileID: 9017155686267003285, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunBackwardClip: {fileID: -7048954577265302364, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunBackwardLeftClip: {fileID: -103492272736786297, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunBackwardRightClip: {fileID: 3303150376963929996, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunForwardLeftClip: {fileID: -6248475767274830014, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunForwardRightClip: {fileID: 8432076619368150592, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunLeftClip: {fileID: -4276549551064520005, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    aimRunRightClip: {fileID: 1426202155499320971, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit1Clip: {fileID: -1924398946434658307, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit2Clip: {fileID: -695472746743741116, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit3Clip: {fileID: 6458414660853700160, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+    hit4Clip: {fileID: -3547061077160676926, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
+  unarmedHandClips:
+    idleClip: {fileID: 0}
+    runClip: {fileID: 3458267202391859308, guid: 75400dfea03f33649b89f098287215cd, type: 3}
+    jumpClip: {fileID: -2913849635367133493, guid: 75400dfea03f33649b89f098287215cd, type: 3}
+    fallClip: {fileID: 915849864973220761, guid: 75400dfea03f33649b89f098287215cd, type: 3}
+  handClipOverrides:
+  - original: {fileID: -7088975448824349287, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    replacement: {fileID: -5256824223684613233, guid: 75400dfea03f33649b89f098287215cd, type: 3}
+  - original: {fileID: -2614476901633215024, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    replacement: {fileID: -678110647317756873, guid: 75400dfea03f33649b89f098287215cd, type: 3}
+  - original: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
+    replacement: {fileID: -2207717370625710572, guid: 75400dfea03f33649b89f098287215cd, type: 3}
+  weaponHandOffsets:
+  - weapon: {fileID: 11400000, guid: 72839a025a9b5463f965a652766284f1, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.377}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 7aed69aaf27bb48fba53cbf746201ffc, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.348}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 52c21af8a1c304783bfcf694026f9b8c, type: 2}
+    offset:
+      position: {x: 0, y: -0.006, z: 0.341}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 89affac9695184435b2f144965f5cd67, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.358}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 2bbf99f0a49274bea976634227f4a512, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.346}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 2c6f82447c0ba4ab9a1f6fa30806d334, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.345}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 36f39f39ad90742f8a6dea3f160e2931, type: 2}
+    offset:
+      position: {x: 0, y: -0.007, z: 0.373}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 0e5ab66a214064daf80a7ef147f5cf41, type: 2}
+    offset:
+      position: {x: -0, y: 0.122, z: 0.498}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: bb057cead97f545c4947a0701281e266, type: 2}
+    offset:
+      position: {x: 0, y: -0.01, z: 0.427}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 5fc183eb5d1ba4884a38219aaf85cc95, type: 2}
+    offset:
+      position: {x: 0, y: -0.009, z: 0.4}
+      rotation: {x: 0, y: 0, z: 0}
+  backAttachmentOffset:
+    position: {x: 0, y: -0.341, z: -0.382}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+  propMeshOffset:
+    position: {x: 0, y: -0.374, z: -0.006}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}

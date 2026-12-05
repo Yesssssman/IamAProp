@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 206f7b4b0d2364210802cd54d4e90923, type: 3}
-  m_Name: JarPropData
+  m_Name: LampPostPropData
   m_EditorClassIdentifier: Assembly-CSharp::PropDataSO
-  propType: 4
+  propType: 11
   propTemplate: {fileID: 11400000, guid: c5d7eff3d58dc4967a552d55d104f25d, type: 2}
   rotationSmoothTime: 0
   jumpForce: 15
@@ -31,7 +31,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   bodyClips:
-    hideClip: {fileID: -902151870107767595, guid: 159fe400c6cd47b438f1885f4c9c7e0e, type: 3}
+    hideClip: {fileID: -4545021667044871328, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
     runClip: {fileID: 6318129424140981062, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
     jumpClip: {fileID: -8072880732104376058, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
     fallClip: {fileID: -3843222702384925077, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
@@ -50,62 +50,74 @@ MonoBehaviour:
     hit4Clip: {fileID: -3547061077160676926, guid: b558fa08217fd88449807ddc27dd8455, type: 3}
   unarmedHandClips:
     idleClip: {fileID: 0}
-    runClip: {fileID: 4282514962311727445, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
-    jumpClip: {fileID: -5179997930959157311, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
-    fallClip: {fileID: 1187985394866046299, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
+    runClip: {fileID: -7643188145991878195, guid: 789ed768386dfe44da0185eb53f1af3e, type: 3}
+    jumpClip: {fileID: -5129575727674528086, guid: 789ed768386dfe44da0185eb53f1af3e, type: 3}
+    fallClip: {fileID: 8310352855356880008, guid: 789ed768386dfe44da0185eb53f1af3e, type: 3}
   handClipOverrides:
   - original: {fileID: -7088975448824349287, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-    replacement: {fileID: 2356662893696547888, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
+    replacement: {fileID: 7159857742970443596, guid: 789ed768386dfe44da0185eb53f1af3e, type: 3}
   - original: {fileID: -2614476901633215024, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-    replacement: {fileID: 941660114635394668, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
+    replacement: {fileID: -188839404360190160, guid: 789ed768386dfe44da0185eb53f1af3e, type: 3}
   - original: {fileID: -2084266681268712168, guid: 2c713b7c0ebe9024699dc66a08dfde46, type: 3}
-    replacement: {fileID: 1603478140292217297, guid: b59a454d09f9748448f11f364f821d5a, type: 3}
+    replacement: {fileID: 6084321236992413154, guid: 789ed768386dfe44da0185eb53f1af3e, type: 3}
   weaponHandOffsets:
   - weapon: {fileID: 11400000, guid: 72839a025a9b5463f965a652766284f1, type: 2}
     offset:
-      position: {x: -0.002, y: 0.09, z: 0.252}
+      position: {x: 0.174, y: -0.009, z: 0.048}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 7aed69aaf27bb48fba53cbf746201ffc, type: 2}
     offset:
-      position: {x: 0, y: 0.136, z: 0.245}
+      position: {x: 0.203, y: -0.007, z: 0.039}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 52c21af8a1c304783bfcf694026f9b8c, type: 2}
     offset:
-      position: {x: 0, y: 0.093, z: 0.15599999}
+      position: {x: 0, y: -0.006, z: 0.203}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 89affac9695184435b2f144965f5cd67, type: 2}
     offset:
-      position: {x: 0, y: 0.111, z: 0.234}
+      position: {x: 0, y: -0.06, z: 0.241}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 2bbf99f0a49274bea976634227f4a512, type: 2}
     offset:
-      position: {x: 0, y: 0.038, z: 0.174}
+      position: {x: 0, y: -0.125, z: 0.211}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 2c6f82447c0ba4ab9a1f6fa30806d334, type: 2}
     offset:
-      position: {x: 0, y: 0.06, z: 0.241}
+      position: {x: 0.087, y: -0.117, z: 0.259}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 36f39f39ad90742f8a6dea3f160e2931, type: 2}
     offset:
-      position: {x: 0, y: 0.116, z: 0.263}
+      position: {x: 0.074, y: 0.019, z: 0.373}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 0e5ab66a214064daf80a7ef147f5cf41, type: 2}
     offset:
-      position: {x: 0, y: 0.122, z: 0.23300001}
+      position: {x: 0, y: -0.095, z: 0.299}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: bb057cead97f545c4947a0701281e266, type: 2}
     offset:
-      position: {x: 0, y: 0.033, z: 0.301}
+      position: {x: 0, y: -0.01, z: 0.319}
       rotation: {x: 0, y: 0, z: 0}
   - weapon: {fileID: 11400000, guid: 5fc183eb5d1ba4884a38219aaf85cc95, type: 2}
     offset:
-      position: {x: 0.06, y: 0.124, z: 0.319}
-      rotation: {x: 1.5796955, y: 0.00038927697, z: -0.00018876063}
+      position: {x: 0.048, y: -0.117, z: 0.314}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: 84f41c644e6e64c63af06849be2c0081, type: 2}
+    offset:
+      position: {x: 0, y: 0, z: 0.169}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: e186b37642d8b4a70bd48303a133b637, type: 2}
+    offset:
+      position: {x: 0, y: 0, z: 0.169}
+      rotation: {x: 0, y: 0, z: 0}
+  - weapon: {fileID: 11400000, guid: e0afc258ae9178c479ae4b0ddeb8a062, type: 2}
+    offset:
+      position: {x: 0, y: 0, z: 0.169}
+      rotation: {x: 0, y: 0, z: 0}
   backAttachmentOffset:
     position: {x: 0, y: -0.341, z: -0.382}
     rotation: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
   propMeshOffset:
-    position: {x: -0, y: -0.357, z: -0.004}
+    position: {x: 0, y: -0.255, z: 0.117}
     rotation: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}

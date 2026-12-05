@@ -77,6 +77,9 @@ MonoBehaviour:
   - material: {fileID: 2100000, guid: ae60f0390f403e34e87cd061d66c53f5, type: 2}
     isTransparent: 0
     realisticSmoothness: 0
+  - material: {fileID: 2100000, guid: 17f738617f668864f9fce1b023ba3cce, type: 2}
+    isTransparent: 0
+    realisticSmoothness: 0
   - material: {fileID: 2100000, guid: 90cbcdfe429aa46f9bc029c01bd4f19f, type: 2}
     isTransparent: 0
     realisticSmoothness: 0.04

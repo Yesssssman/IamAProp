@@ -527,7 +527,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage: 
+  m_WarningMessage:
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -542,7 +542,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9bf72bdcf5ab69546841f574595fd77d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerScript
   hand: {fileID: 6265542592711625890}
   grenadeThrowPitch: 30
@@ -653,7 +653,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c8d62229b0a443e8851beaec13a3a8e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::StepSoundTest
   stepClip: {fileID: 8300000, guid: f8016a521edcf41b29e71cfc54480368, type: 3}
   jumpClip: {fileID: 8300000, guid: 4f9c5a00d7e8d4dc6b1f6e6d7d649258, type: 3}
@@ -675,7 +675,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 453481867b26f7c43b5bf38802a5f50e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.Beta.NetworkTickSmoother
   _componentIndexCache: 6
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -854,6 +854,7 @@ GameObject:
   - component: {fileID: 6175173369040991702}
   - component: {fileID: 7146981076252611625}
   - component: {fileID: 131418811975795110}
+  - component: {fileID: 8331063134869732037}
   m_Layer: 6
   m_Name: Ribs
   m_TagString: Player
@@ -940,7 +941,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6a0b53b9c2504337a5ac9b0198a0427, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAnim
   _componentIndexCache: 0
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -962,7 +963,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Object.NetworkObject
   _localLevelOfDetailCalculationType: 0
   _useLevelOfDetail: 0
@@ -1026,7 +1027,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b3620ba617bdf344fa60fc6b8cede396, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -1070,7 +1071,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e8cac635f24954048aad3a6ff9110beb, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Animating.NetworkAnimator
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -1096,7 +1097,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf0c6025d33434d4585416219c050ec0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -1112,7 +1113,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 034a176965d574344ac91391cd549200, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponController
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -1143,7 +1144,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 91845990a9c754f138ac6a5abce9436c, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeaponInventory
   _componentIndexCache: 5
   _addedNetworkObject: {fileID: 4765010759104181973}
@@ -1169,7 +1170,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 10d9e6e791d1b4dbf87631a07cf683d1, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GrenadeTrajectoryPreview
   sampleCount: 40
   timeStep: 0.05
@@ -1184,6 +1185,29 @@ MonoBehaviour:
   showImpactMarker: 1
   impactMarkerScale: 0.22
   impactMarkerColor: {r: 1, g: 0.32, b: 0.12, a: 0.85}
+--- !u!136 &8331063134869732037
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6702709510663897090}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.3604273
+  m_Height: 1.2
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.65, z: 0.04}
 --- !u!1 &7452713500753112539
 GameObject:
   m_ObjectHideFlags: 0
@@ -1354,11 +1378,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 929236115981877079, guid: 289bba027a6ceb8409c4016bcb4d9b21, type: 3}
       propertyPath: player
-      value: 
+      value:
       objectReference: {fileID: 7924284824165369166}
     - target: {fileID: 2309304906393934103, guid: 289bba027a6ceb8409c4016bcb4d9b21, type: 3}
       propertyPath: m_Controller
-      value: 
+      value:
       objectReference: {fileID: 9100000, guid: bd6715ea4460c46bbb4903de43a0c252, type: 2}
     - target: {fileID: 3740927429322586714, guid: 289bba027a6ceb8409c4016bcb4d9b21, type: 3}
       propertyPath: m_LocalScale.x
@@ -1433,7 +1457,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 48252a5400cf45a7a6619d9e7d63d929, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HandScript
 --- !u!1 &7113228464886502165 stripped
 GameObject:
@@ -1450,7 +1474,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0c5c449765f9949cdb9d2abd05c3b72b, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HandReloadAudioRelay
   weaponController: {fileID: 6175173369040991702}
 --- !u!4 &7637140925926443439 stripped
